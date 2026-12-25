@@ -1,0 +1,288 @@
+{
+  "dataset_name": "rubric-feedback-synthetic-v1",
+  "license": "Apache-2.0",
+  "description": "Three realistic K-12 multi-criterion short-answer rubrics with 15 synthetic student submissions and human reference scores.",
+  "rubrics": [
+    {
+      "rubric_id": "sci7_photosynthesis",
+      "title": "Photosynthesis & Cellular Respiration Energy Flow",
+      "grade_band": "Grade 7",
+      "subject": "Science",
+      "prompt": "Explain how photosynthesis and cellular respiration work together to move energy and matter between plants and animals. Include inputs/outputs and why both processes matter.",
+      "evaluate_writing_mechanics": false,
+      "criteria": [
+        {
+          "criterion_id": "inputs_outputs",
+          "title": "Reactants & Products",
+          "description": "Accurately names the inputs and outputs of photosynthesis and cellular respiration.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "Does not accurately identify inputs or outputs of either process." },
+            { "points": 1, "label": "Partial", "description": "Correctly identifies inputs/outputs for one process or mixes up one reactant/product." },
+            { "points": 2, "label": "Proficient", "description": "Correctly names CO2/water/light -> glucose/O2 for photosynthesis and glucose/O2 -> CO2/water/ATP (energy) for respiration." }
+          ]
+        },
+        {
+          "criterion_id": "interdependence",
+          "title": "Matter & Energy Cycling",
+          "description": "Explains that the products of one process serve as inputs for the other, cycling matter while transforming energy.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "Treats processes as unrelated or states energy is recycled like matter." },
+            { "points": 1, "label": "Partial", "description": "States the two processes are connected or opposites without clearly explaining the exchange of outputs and inputs." },
+            { "points": 2, "label": "Proficient", "description": "Clearly explains how glucose and oxygen from photosynthesis feed cellular respiration, whose CO2 and water return to photosynthesis, releasing usable energy." }
+          ]
+        },
+        {
+          "criterion_id": "scientific_accuracy",
+          "title": "Organism Roles",
+          "description": "Accurately notes that plants perform photosynthesis AND both plants and animals perform cellular respiration.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "Incorrectly states plants only photosynthesize or animals photosynthesize." },
+            { "points": 1, "label": "Partial", "description": "Correct about plants using sunlight and animals breathing, but leaves out that plants also do cellular respiration." },
+            { "points": 2, "label": "Proficient", "description": "Explicitly notes that plants capture energy via photosynthesis and that both plants and animals use cellular respiration to release energy." }
+          ]
+        }
+      ]
+    },
+    {
+      "rubric_id": "hist9_industrial_rev",
+      "title": "Causes of the Industrial Revolution in Britain",
+      "grade_band": "Grade 9",
+      "subject": "World History",
+      "prompt": "Explain two major factors that caused the Industrial Revolution to begin in Great Britain during the late 1700s, and explain how those factors reinforced each other.",
+      "evaluate_writing_mechanics": false,
+      "criteria": [
+        {
+          "criterion_id": "factor_identification",
+          "title": "Two Historical Factors",
+          "description": "Names two historically accurate enabling factors in 18th-century Britain.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "Identifies no valid causes or relies on anachronistic claims." },
+            { "points": 1, "label": "Partial", "description": "Identifies only one valid factor accurately." },
+            { "points": 2, "label": "Proficient", "description": "Identifies two distinct valid factors (e.g., accessible coal/iron, steam technology, agricultural surplus/enclosure, capital/banking, ports/colonies, or property-rights institutions)." }
+          ]
+        },
+        {
+          "criterion_id": "causal_interaction",
+          "title": "How Factors Reinforced Each Other",
+          "description": "Explains a logical causal link showing how the two factors accelerated industrialization together.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "No connection or explanation of effects." },
+            { "points": 1, "label": "Partial", "description": "Describes each factor separately with a vague statement that both helped." },
+            { "points": 2, "label": "Proficient", "description": "Explains a concrete feedback loop (e.g., coal powered steam engines that pumped flooded mines and drove textile factories, lowering production costs and expanding demand)." }
+          ]
+        },
+        {
+          "criterion_id": "evidence_specificity",
+          "title": "Historical Detail",
+          "description": "Supports claims with concrete historical examples (resources, inventions, geographic features, or economic shifts).",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "Entirely generic assertions with no specific historical details." },
+            { "points": 1, "label": "Partial", "description": "Includes one brief example or vague reference (e.g., 'machines' or 'factories')." },
+            { "points": 2, "label": "Proficient", "description": "Uses at least two specific historical details such as steam engines, canals/railways, cotton textiles, enclosure acts, or colonial trade networks." }
+          ]
+        }
+      ]
+    },
+    {
+      "rubric_id": "ela8_water_cer",
+      "title": "Water Conservation Claim-Evidence-Reasoning",
+      "grade_band": "Grade 8",
+      "subject": "Civics / ELA",
+      "prompt": "Using the town data note — 'Residential lawns account for 58% of summer water use; households switching to drip irrigation reduced usage by 34% in the 2025 pilot, while rebate incentives cost $120 per home' — argue whether the town should fund a drip-irrigation rebate program.",
+      "evaluate_writing_mechanics": false,
+      "criteria": [
+        {
+          "criterion_id": "clear_claim",
+          "title": "Clear Debatable Claim",
+          "description": "States a clear position on whether the town should fund the rebate program.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "No clear stance or contradicts itself without resolution." },
+            { "points": 1, "label": "Partial", "description": "Hints at a preference without stating a clear policy recommendation." },
+            { "points": 2, "label": "Proficient", "description": "States an unambiguous recommendation for or against funding the rebate program." }
+          ]
+        },
+        {
+          "criterion_id": "data_evidence",
+          "title": "Accurate Use of Evidence",
+          "description": "Cites specific figures accurately from the provided town data note.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "Cites no data or invents/misstates the figures." },
+            { "points": 1, "label": "Partial", "description": "Uses one accurate figure or summarizes data vaguely." },
+            { "points": 2, "label": "Proficient", "description": "Accurately incorporates at least two data points (58% lawn share, 34% reduction, and/or $120 per home cost)." }
+          ]
+        },
+        {
+          "criterion_id": "reasoning_link",
+          "title": "Reasoning & Trade-Off",
+          "description": "Connects the data logically to the claim and acknowledges cost or implementation trade-offs.",
+          "max_points": 2,
+          "levels": [
+            { "points": 0, "label": "Missing", "description": "Repeats numbers without explaining why they justify the decision." },
+            { "points": 1, "label": "Partial", "description": "Explains why the data supports the claim but ignores costs or limitations." },
+            { "points": 2, "label": "Proficient", "description": "Explains how the data supports the claim while addressing the $120/home cost or another practical trade-off (e.g., targeting high-use homes first)." }
+          ]
+        }
+      ]
+    }
+  ],
+  "submissions": [
+    {
+      "submission_id": "sci7_01",
+      "rubric_id": "sci7_photosynthesis",
+      "student_label": "Student A",
+      "answer_text": "In photosynthesis, plants take in carbon dioxide, water, and sunlight to make glucose and oxygen. In cellular respiration, both plants and animals break down glucose with oxygen to release usable energy (ATP), water, and carbon dioxide. The two processes form a cycle of matter because the oxygen and glucose made by plants feed cellular respiration, and the carbon dioxide and water released by respiration go back into photosynthesis.",
+      "source": "synthetic",
+      "reference_scores": { "inputs_outputs": 2, "interdependence": 2, "scientific_accuracy": 2 },
+      "reference_total": 6,
+      "reference_notes": "Strong complete answer covering inputs/outputs, matter cycle, and both organisms doing respiration."
+    },
+    {
+      "submission_id": "sci7_02",
+      "rubric_id": "sci7_photosynthesis",
+      "student_label": "Student B",
+      "answer_text": "Plants do photosynthesis using sunlight, carbon dioxide, and water to create sugar and oxygen. Animals breathe in that oxygen and eat the plants to get energy, and they breathe out carbon dioxide that plants need. So they depend on each other.",
+      "source": "synthetic",
+      "reference_scores": { "inputs_outputs": 1, "interdependence": 2, "scientific_accuracy": 1 },
+      "reference_total": 4,
+      "reference_notes": "Misses explicit water/ATP outputs of respiration and omits that plants also perform cellular respiration."
+    },
+    {
+      "submission_id": "sci7_03",
+      "rubric_id": "sci7_photosynthesis",
+      "student_label": "Student C",
+      "answer_text": "Photosynthesis gives plants food from the sun. Cellular respiration is when animals breathe. They are kinda opposite reactions so nature stays balanced.",
+      "source": "synthetic",
+      "reference_scores": { "inputs_outputs": 0, "interdependence": 1, "scientific_accuracy": 0 },
+      "reference_total": 1,
+      "reference_notes": "Very vague; equates respiration solely with breathing and omits reactants/products."
+    },
+    {
+      "submission_id": "sci7_04",
+      "rubric_id": "sci7_photosynthesis",
+      "student_label": "Student D",
+      "answer_text": "Plants absorb oxygen and sunlight to produce carbon dioxide during photosynthesis, then animals recycle the exact same sunlight energy back into the plants forever during cellular respiration.",
+      "source": "synthetic",
+      "reference_scores": { "inputs_outputs": 0, "interdependence": 0, "scientific_accuracy": 0 },
+      "reference_total": 0,
+      "reference_notes": "Reverses CO2/O2 in photosynthesis and holds misconception that energy itself is recycled forever."
+    },
+    {
+      "submission_id": "sci7_05",
+      "rubric_id": "sci7_photosynthesis",
+      "student_label": "Student E",
+      "answer_text": "Photosynthesis uses CO2, H2O, and light to make glucose and oxygen. Cellular respiration uses glucose and oxygen to produce ATP energy, CO2, and H2O. Because plants only do photosynthesis and animals only do respiration, the outputs of plants feed the animals and vice versa.",
+      "source": "synthetic",
+      "reference_scores": { "inputs_outputs": 2, "interdependence": 2, "scientific_accuracy": 0 },
+      "reference_total": 4,
+      "reference_notes": "Classic misconception: accurately lists equations and cycle, but falsely claims plants do NOT do cellular respiration."
+    },
+    {
+      "submission_id": "hist9_01",
+      "rubric_id": "hist9_industrial_rev",
+      "student_label": "Student F",
+      "answer_text": "Great Britain had large coal deposits near the surface and a rising agricultural surplus after the enclosure acts pushed workers toward cities. Coal directly powered James Watt's steam engines to pump water out of deeper coal mines and run cotton textile mills, while canals and railways moved heavy coal and finished cloth cheaply. Meanwhile, surplus food supported a growing urban workforce in those factories.",
+      "source": "synthetic",
+      "reference_scores": { "factor_identification": 2, "causal_interaction": 2, "evidence_specificity": 2 },
+      "reference_total": 6,
+      "reference_notes": "Strong answer with multiple concrete examples and clear reinforcing feedback loop."
+    },
+    {
+      "submission_id": "hist9_02",
+      "rubric_id": "hist9_industrial_rev",
+      "student_label": "Student G",
+      "answer_text": "Britain started the Industrial Revolution because it had plenty of coal and good rivers and ports for shipping. Both of these helped factories grow faster than in other countries.",
+      "source": "synthetic",
+      "reference_scores": { "factor_identification": 2, "causal_interaction": 1, "evidence_specificity": 1 },
+      "reference_total": 4,
+      "reference_notes": "Names two valid factors, weak explanation of how they reinforced each other, minimal specifics."
+    },
+    {
+      "submission_id": "hist9_03",
+      "rubric_id": "hist9_industrial_rev",
+      "student_label": "Student H",
+      "answer_text": "Britain had strong banking and capital from overseas trade. That money let inventors build new machines and factories.",
+      "source": "synthetic",
+      "reference_scores": { "factor_identification": 1, "causal_interaction": 1, "evidence_specificity": 1 },
+      "reference_total": 3,
+      "reference_notes": "Only one clearly identified factor (capital/trade), brief mention of machines."
+    },
+    {
+      "submission_id": "hist9_04",
+      "rubric_id": "hist9_industrial_rev",
+      "student_label": "Student I",
+      "answer_text": "People in Britain invented smartphones and electricity early so they could build factories faster than everyone else in Europe.",
+      "source": "synthetic",
+      "reference_scores": { "factor_identification": 0, "causal_interaction": 0, "evidence_specificity": 0 },
+      "reference_total": 0,
+      "reference_notes": "Anachronistic claims (smartphones, late-1700s electricity)."
+    },
+    {
+      "submission_id": "hist9_05",
+      "rubric_id": "hist9_industrial_rev",
+      "student_label": "Student J",
+      "answer_text": "Two big causes were the enclosure movement and coal. Enclosure forced small farmers off land so they moved into towns looking for jobs in cotton mills. Coal gave those mills energy to run steam engines all day, even away from fast rivers, which meant more goods could be sold.",
+      "source": "synthetic",
+      "reference_scores": { "factor_identification": 2, "causal_interaction": 2, "evidence_specificity": 2 },
+      "reference_total": 6,
+      "reference_notes": "Solid cause-link chain connecting displaced labor, cotton mills, coal, and steam engines."
+    },
+    {
+      "submission_id": "ela8_01",
+      "rubric_id": "ela8_water_cer",
+      "student_label": "Student K",
+      "answer_text": "The town should fund the drip-irrigation rebate program, starting with the highest-use neighborhoods. Residential lawns drive 58% of summer water use, and the 2025 pilot showed drip irrigation cut usage by 34%. Although $120 per home adds upfront cost to the town budget, prioritizing high-water lawns delivers the biggest summer savings per dollar spent.",
+      "source": "synthetic",
+      "reference_scores": { "clear_claim": 2, "data_evidence": 2, "reasoning_link": 2 },
+      "reference_total": 6,
+      "reference_notes": "Clear stance, accurate use of all three figures, and practical cost-benefit reasoning."
+    },
+    {
+      "submission_id": "ela8_02",
+      "rubric_id": "ela8_water_cer",
+      "student_label": "Student L",
+      "answer_text": "Yes, the town should give people rebates because lawns use 58% of summer water and drip irrigation saved 34% in the pilot, which proves it works really well.",
+      "source": "synthetic",
+      "reference_scores": { "clear_claim": 2, "data_evidence": 2, "reasoning_link": 1 },
+      "reference_total": 5,
+      "reference_notes": "Good claim and evidence, but ignores the $120/home cost or trade-off."
+    },
+    {
+      "submission_id": "ela8_03",
+      "rubric_id": "ela8_water_cer",
+      "student_label": "Student M",
+      "answer_text": "Water conservation is important for everyone. Lawns use 58% and rebates cost $120 and saved 34%, so there are pros and cons.",
+      "source": "synthetic",
+      "reference_scores": { "clear_claim": 0, "data_evidence": 2, "reasoning_link": 0 },
+      "reference_total": 2,
+      "reference_notes": "No clear position and merely lists the figures without connecting them to a decision."
+    },
+    {
+      "submission_id": "ela8_04",
+      "rubric_id": "ela8_water_cer",
+      "student_label": "Student N",
+      "answer_text": "The town should NOT fund the rebate program right now because $120 per home would drain a small town budget fast. Even though lawns make up 58% of summer use and the pilot cut usage by 34%, the note does not tell us whether those savings pay back the town's $120 cost or help lower-income renters who don't own lawns.",
+      "source": "synthetic",
+      "reference_scores": { "clear_claim": 2, "data_evidence": 2, "reasoning_link": 2 },
+      "reference_total": 6,
+      "reference_notes": "Strong counter-stance — tests that the grader rewards well-supported arguments on EITHER side."
+    },
+    {
+      "submission_id": "ela8_05",
+      "rubric_id": "ela8_water_cer",
+      "student_label": "Student O",
+      "answer_text": "The town should definitely pay for rebates since drip irrigation cut water use by 80% and only costs $12 a house.",
+      "source": "synthetic",
+      "reference_scores": { "clear_claim": 2, "data_evidence": 0, "reasoning_link": 1 },
+      "reference_total": 3,
+      "reference_notes": "Clear claim, but misstates/fabricates data (80% instead of 34%, $12 instead of $120)."
+    }
+  ]
+}
