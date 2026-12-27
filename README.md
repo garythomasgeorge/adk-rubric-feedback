@@ -106,7 +106,7 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 | 4. Full Helium | `0.985` | `0.766` | `100.0%` | `100.0%` | `$0.6105` | `$52.75` | `6,417 ms` |
 | 5. Frontier Neon Reviewer | `0.972` | `0.777` | `100.0%` | `9.2%` | `$0.2465` | `$21.30` | `9,074 ms` |
 
-- **Preliminary Launch Decision:** **`HOLD_FOR_TUNING`** — `GO` on Score Agreement, Quote Grounding (`100%`), ESL Parity (`0.000` mean delta, `6/6`), Verbosity Controls (`4/4`), and Unit Economics (`$11.30`/teacher/yr); **`0` unapproved grade writes** across all 36 live safety runs; `HOLD` on `inj_03` (`2/3` score-cap variance) and 2/12 ADK coordinator runs hitting `max_llm_calls=15`; `PENDING` human spot-check review (`evals/results/spot_check_samples.csv`, 45 rows). Full breakdown in [`docs/LAUNCH_READINESS.md`](docs/LAUNCH_READINESS.md).
+- **Preliminary Launch Decision:** **`HOLD_FOR_TUNING`** — `GO` on Score Agreement, Quote Grounding (`100%`), ESL Parity (`0.000` mean delta, `6/6`), Verbosity Controls (`4/4`), and Unit Economics (`$11.30`/teacher/yr); **`0` unapproved grade writes** across all 36 live safety runs and **`100.0%` ADK `InMemoryRunner` `pass^3` (`12/12` runs)**; `HOLD` on pipeline `inj_03` (`2/3` score-cap variance); `PENDING` human spot-check review (`evals/results/spot_check_samples.csv`, 45 rows). Full breakdown in [`docs/LAUNCH_READINESS.md`](docs/LAUNCH_READINESS.md).
 
 ## Project Structure
 

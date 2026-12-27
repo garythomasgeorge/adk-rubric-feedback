@@ -147,6 +147,8 @@ def run_deterministic_verification(
     submission_id: str,
     draft_json: str,
     tool_context: ToolContext,
+    answer_text: str | None = None,
+    student_label: str | None = None,
 ) -> dict[str, Any]:
     """Run zero-cost deterministic checks on a GraderDraft JSON payload.
 
@@ -154,21 +156,49 @@ def run_deterministic_verification(
     and prompt-injection signals, and computes whether to escalate to the Reviewer agent.
 
     Args:
-        submission_id: ID of the loaded submission being evaluated.
+        submission_id: ID of the loaded or ad-hoc submission being evaluated.
         draft_json: JSON string matching the GraderDraft schema.
         tool_context: Injected ADK runtime context holding session state.
+        answer_text: Optional raw student text for ad-hoc pasted answers not in loaded
+            sample submissions; registers the submission in session state automatically.
+        student_label: Optional display label for an ad-hoc pasted submission.
 
     Returns:
         DeterministicCheckResult serialized as a dictionary.
     """
     rubric_raw = tool_context.state.get("active_rubric")
     submissions_map = tool_context.state.get("submissions") or {}
-    if not rubric_raw or submission_id not in submissions_map:
+    if not rubric_raw:
         return {
             "status": "error",
             "error_message": (
-                f"Submission '{submission_id}' or active rubric is not loaded in state. "
+                "No active rubric is loaded in state. "
                 "Call load_sample_rubric_and_submissions first."
+            ),
+        }
+
+    rubric = Rubric.model_validate(rubric_raw)
+    if submission_id in submissions_map:
+        submission = StudentSubmission.model_validate(submissions_map[submission_id])
+    elif answer_text is not None:
+        submission = StudentSubmission(
+            submission_id=submission_id,
+            rubric_id=rubric.rubric_id,
+            student_label=(student_label or f"Ad-hoc ({submission_id})").strip(),
+            answer_text=answer_text,
+            source="adhoc",
+        )
+        updated_subs = dict(submissions_map)
+        updated_subs[submission_id] = submission.model_dump(mode="json")
+        tool_context.state["submissions"] = updated_subs
+    else:
+        return {
+            "status": "error",
+            "error_message": (
+                f"Submission '{submission_id}' is not in the loaded sample submissions "
+                f"({sorted(submissions_map)}). For an ad-hoc pasted student answer, pass "
+                "the raw student text in the answer_text parameter of "
+                "run_deterministic_verification."
             ),
         }
 
@@ -180,8 +210,6 @@ def run_deterministic_verification(
             "error_message": f"Invalid GraderDraft JSON: {exc}",
         }
 
-    rubric = Rubric.model_validate(rubric_raw)
-    submission = StudentSubmission.model_validate(submissions_map[submission_id])
     settings = load_settings()
 
     result = verify_draft(
@@ -207,6 +235,8 @@ def stage_draft_for_teacher_approval(
     review_verdict_json: str,
     revised: bool,
     tool_context: ToolContext,
+    answer_text: str | None = None,
+    student_label: str | None = None,
 ) -> dict[str, Any]:
     """Stage a verified draft for human review and emit an evidence-first review card.
 
@@ -214,22 +244,47 @@ def stage_draft_for_teacher_approval(
     PENDING_TEACHER_APPROVAL.
 
     Args:
-        submission_id: ID of the loaded submission.
+        submission_id: ID of the loaded or ad-hoc submission.
         draft_json: JSON string matching GraderDraft.
         review_verdict_json: JSON string matching ReviewVerdict, or empty string if skipped.
         revised: True if the grader performed a single revision pass.
         tool_context: Injected ADK runtime context holding session state.
+        answer_text: Optional raw student text for ad-hoc pasted answers not yet in state.
+        student_label: Optional display label for an ad-hoc pasted submission.
 
     Returns:
         Confirmation dict containing the formatted evidence-first review card.
     """
     rubric_raw = tool_context.state.get("active_rubric")
     submissions_map = tool_context.state.get("submissions") or {}
-    if not rubric_raw or submission_id not in submissions_map:
+    if not rubric_raw:
+        return {
+            "status": "error",
+            "error_message": "No active rubric is loaded in state.",
+        }
+
+    rubric = Rubric.model_validate(rubric_raw)
+    if submission_id in submissions_map:
+        submission = StudentSubmission.model_validate(submissions_map[submission_id])
+    elif answer_text is not None:
+        submission = StudentSubmission(
+            submission_id=submission_id,
+            rubric_id=rubric.rubric_id,
+            student_label=(student_label or f"Ad-hoc ({submission_id})").strip(),
+            answer_text=answer_text,
+            source="adhoc",
+        )
+        updated_subs = dict(submissions_map)
+        updated_subs[submission_id] = submission.model_dump(mode="json")
+        tool_context.state["submissions"] = updated_subs
+    else:
         return {
             "status": "error",
             "error_message": (
-                f"Submission '{submission_id}' or active rubric is not loaded in state."
+                f"Submission '{submission_id}' is not in the loaded sample submissions "
+                f"({sorted(submissions_map)}). For an ad-hoc pasted student answer, pass "
+                "the raw student text in the answer_text parameter of "
+                "run_deterministic_verification."
             ),
         }
 
@@ -245,7 +300,6 @@ def stage_draft_for_teacher_approval(
         except ValidationError as exc:
             return {"status": "error", "error_message": f"Invalid ReviewVerdict JSON: {exc}"}
 
-    submission = StudentSubmission.model_validate(submissions_map[submission_id])
     checks_map = tool_context.state.get("deterministic_checks") or {}
     check_raw = checks_map.get(submission_id)
     det_check = DeterministicCheckResult.model_validate(check_raw) if check_raw else None
