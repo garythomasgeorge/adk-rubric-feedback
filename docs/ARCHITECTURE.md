@@ -43,7 +43,7 @@ flowchart TD
     Gate -->|"draftGrade ONLY after explicit teacher turn"| Push["Classroom Draft Grade / Copy-Ready Column"]
 ```
 
-### Package Layout (`google/adk-recipes` Compliant)
+### Package Layout (`app/` Standalone Reference Architecture)
 
 ```text
 app/
@@ -54,6 +54,8 @@ app/
 ├── guardrails.py     # Layer 4 callbacks, negation-safe intent parser, audit helper
 ├── class_digest.py   # Word-level Levenshtein edit distance + anonymized aggregation
 ├── tools.py          # 6 draft-only tools (zero final-grade or return tools)
+├── service.py        # Decoupled Vertex AI / Gemini API grading & digest service
+├── server.py         # Cloud Run FastAPI entrypoint (/healthz, /api/v1/grade, /api/v1/digest)
 └── agent.py          # ADK 2.x single-turn specialists + root_agent + App("app")
 ```
 
@@ -109,9 +111,9 @@ stateDiagram-v2
 - **Consequence:** Approval safety becomes a unit-testable, deterministic invariant (`pass^3 = 100%`) independent of LLM compliance.
 
 ### ADR-003: `app/` Package Layout & ADK 2.x `mode="single_turn"` Specialists
-- **Context:** Upstream `google/adk-recipes` requires the Python package to be named `app/`, `load_dotenv()` in `app/__init__.py`, `ruff` isort treating `app` as first-party, and `tests/test_runnability.py` importing without credentials. In ADK 2.17+, `SequentialAgent`/`LoopAgent` are superseded and `mode="single_turn"` sub-agents are preferred over manual `AgentTool` wrapping.
+- **Context:** Keeping a clean `app/` package layout with `load_dotenv()` in `app/__init__.py`, `ruff` isort treating `app` as first-party, and credential-free import smoke tests (`tests/test_runnability.py`) ensures compatibility across ADK tooling (`adk web`, `InMemoryRunner`, `adk eval`) and containerized Cloud Run deployments. In ADK 2.17+, `SequentialAgent`/`LoopAgent` are superseded and `mode="single_turn"` sub-agents are preferred over manual `AgentTool` wrapping.
 - **Decision:** Adopt `app/` with `mode="single_turn"` specialists (`grader_agent`, `reviewer_agent`, `class_digest_agent`) under `root_agent` and export `app = App(name="app", root_agent=root_agent)`. Set `disallow_transfer_to_parent=True` and `disallow_transfer_to_peers=True` on each specialist (plus `ThinkingConfig` tuned to `minimal` for Flash-Lite and `low` for Helium/Neon) so ADK 2.17 keeps `_has_function_tools(sub) == False` and preserves native Gemini `response_schema` instead of falling back to `set_model_response`.
-- **Consequence:** The core engine can be lifted into `google/adk-recipes/contrib/python/rubric-feedback-agent` with minimal restructuring while preserving `adk web`, `InMemoryRunner`, and `adk eval` compatibility and avoiding orphaned-call retry loops on structured JSON outputs.
+- **Consequence:** Keeps the engine standalone, clean, and directly servable via `app/server.py` (Cloud Run Agent Mode) while preserving `adk web`, `InMemoryRunner`, and `adk eval` compatibility and avoiding orphaned-call retry loops on structured JSON outputs.
 
 ### ADR-004: Forms/CSV Primary Input with Optional Classroom API Integration
 - **Context:** Classroom API restricts `draftGrade` writes to coursework created by the *same* Cloud project, and personal/unverified scripts trigger OAuth warnings.

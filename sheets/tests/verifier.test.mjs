@@ -358,3 +358,79 @@ test("Code.gs does not pre-fill 200 empty checkbox cells with false", () => {
   assert.equal(src.includes("findNextReviewQueueRow(idValues)"), true);
 });
 
+test("resolveAgentEndpointUrl normalizes base URLs and rejects http://", () => {
+  assert.equal(
+    gs.resolveAgentEndpointUrl("https://rubric.run.app/", "/api/v1/grade"),
+    "https://rubric.run.app/api/v1/grade"
+  );
+  assert.equal(
+    gs.resolveAgentEndpointUrl("https://rubric.run.app/api/v1/grade", "/api/v1/digest"),
+    "https://rubric.run.app/api/v1/digest"
+  );
+  assert.equal(
+    gs.resolveAgentEndpointUrl("https://rubric.run.app/api/v1/digest/", "/api/v1/grade"),
+    "https://rubric.run.app/api/v1/grade"
+  );
+  assert.throws(
+    () => gs.resolveAgentEndpointUrl("http://insecure.example.com", "/api/v1/grade"),
+    /https:\/\//
+  );
+});
+
+test("gradeSubmissionAgentMode and generateClassReteachDigestAgentMode forward bearer token and payload", () => {
+  const calls = [];
+  const mockFetch = (url, options) => {
+    calls.push({ url, options });
+    const body = url.endsWith("/api/v1/digest")
+      ? { digest: { rubric_id: sciRubric.rubric_id, submissions_analyzed: 1, top_misconceptions: [], students_needing_review: [], five_minute_reteach_plan: "Review ATP." }, costUsd: 0.0012 }
+      : { draft: makeCleanDraft(), deterministicCheck: { passed: true, issues: [], quote_match_rate: 1.0, injection_signals: [], needs_reviewer: false, escalation_reasons: [] }, reviewVerdict: null, revised: false, totalCostUsd: 0.0009, calls: 1 };
+    return {
+      getResponseCode: () => 200,
+      getContentText: () => JSON.stringify(body),
+    };
+  };
+
+  const gradeRes = gs.gradeSubmissionAgentMode(
+    "https://rubric.run.app",
+    "secret-bearer-token",
+    sciRubric,
+    sci01,
+    { reviewerMode: "always" },
+    mockFetch
+  );
+  assert.equal(gradeRes.totalCostUsd, 0.0009);
+  assert.equal(calls[0].url, "https://rubric.run.app/api/v1/grade");
+  assert.equal(calls[0].options.headers.Authorization, "Bearer secret-bearer-token");
+  const gradePayload = JSON.parse(calls[0].options.payload);
+  assert.equal(gradePayload.reviewer_mode, "always");
+
+  const digestRes = gs.generateClassReteachDigestAgentMode(
+    "https://rubric.run.app/api/v1/grade",
+    "secret-bearer-token",
+    sciRubric,
+    { submissions_analyzed: 1, anonymized_feedback_patterns: [] },
+    mockFetch
+  );
+  assert.equal(digestRes.costUsd, 0.0012);
+  assert.equal(digestRes.digest.five_minute_reteach_plan, "Review ATP.");
+  assert.equal(calls[1].url, "https://rubric.run.app/api/v1/digest");
+  assert.equal(calls[1].options.headers.Authorization, "Bearer secret-bearer-token");
+});
+
+test("formatMisconceptionRowText supports summary + teaching_move and legacy misconception field", () => {
+  assert.equal(
+    gs.formatMisconceptionRowText({
+      criterion_id: "scientific_accuracy",
+      summary: "Plants also perform cellular respiration.",
+      teaching_move: "Show side-by-side mitochondria and chloroplast diagram.",
+    }),
+    "Plants also perform cellular respiration. — Next move: Show side-by-side mitochondria and chloroplast diagram."
+  );
+  assert.equal(
+    gs.formatMisconceptionRowText({ misconception: "Legacy summary." }),
+    "Legacy summary."
+  );
+  assert.equal(gs.formatMisconceptionRowText(null), "");
+});
+
+

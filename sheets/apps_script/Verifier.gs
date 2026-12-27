@@ -472,6 +472,18 @@ function findNextReviewQueueRow(submissionIdColValues) {
   return lastNonEmptyIndex + 3;
 }
 
+function formatMisconceptionRowText(item) {
+  if (!item || typeof item !== "object") {
+    return "";
+  }
+  const summary = String(item.summary || item.misconception || "").trim();
+  const move = String(item.teaching_move || "").trim();
+  if (summary && move) {
+    return summary + " — Next move: " + move;
+  }
+  return summary || move;
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     normalizeText,
@@ -483,5 +495,6 @@ if (typeof module !== "undefined" && module.exports) {
     formatCopyReadyFeedback,
     validateDraftPushAllowed,
     findNextReviewQueueRow,
+    formatMisconceptionRowText,
   };
 }

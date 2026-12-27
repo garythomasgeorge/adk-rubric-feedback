@@ -18,6 +18,7 @@ const PROP_API_KEY = "GEMINI_API_KEY";
 const PROP_RUN_MODE = "RUN_MODE";
 const PROP_REVIEWER_MODE = "REVIEWER_MODE";
 const PROP_AGENT_URL = "AGENT_ENDPOINT_URL";
+const PROP_AGENT_TOKEN = "AGENT_API_TOKEN";
 const PROP_PAID_ATTESTATION = "PAID_TIER_ATTESTED";
 const PROP_POST_DRIVE_COMMENT = "POST_DRIVE_COMMENT";
 
@@ -70,13 +71,15 @@ function showSetupSidebar() {
 
 /**
  * Returns non-secret configuration for the setup sidebar.
- * NEVER returns the raw API key to client-side HTML.
+ * NEVER returns raw API keys or Bearer tokens to client-side HTML.
  */
 function getSidebarConfig() {
   const props = PropertiesService.getUserProperties();
   const rawKey = props.getProperty(PROP_API_KEY) || "";
+  const rawToken = props.getProperty(PROP_AGENT_TOKEN) || "";
   return {
     hasApiKey: rawKey.trim().length > 0,
+    hasAgentToken: rawToken.trim().length > 0,
     runMode: props.getProperty(PROP_RUN_MODE) || "lite",
     reviewerMode: props.getProperty(PROP_REVIEWER_MODE) || "selective",
     agentEndpointUrl: props.getProperty(PROP_AGENT_URL) || "",
@@ -97,6 +100,7 @@ function saveSidebarConfig(payload) {
     ? payload.reviewerMode
     : "selective";
   const agentUrl = String(payload.agentEndpointUrl || "").trim();
+  const agentToken = String(payload.agentApiToken || "").trim();
   const apiKey = String(payload.apiKey || "").trim();
   const paidAttested = payload.paidTierAttested === true;
   const postDriveComment = payload.postDriveComment === true;
@@ -124,19 +128,24 @@ function saveSidebarConfig(payload) {
   if (apiKey) {
     props.setProperty(PROP_API_KEY, apiKey);
   }
+  if (agentToken) {
+    props.setProperty(PROP_AGENT_TOKEN, agentToken);
+  }
 
   return {
     ok: true,
-    message: "Saved settings securely to UserProperties (no key stored in the sheet).",
+    message: "Saved settings securely to UserProperties (no credentials stored in the sheet).",
     config: getSidebarConfig(),
   };
 }
 
 function clearStoredApiKey() {
-  PropertiesService.getUserProperties().deleteProperty(PROP_API_KEY);
+  const props = PropertiesService.getUserProperties();
+  props.deleteProperty(PROP_API_KEY);
+  props.deleteProperty(PROP_AGENT_TOKEN);
   return {
     ok: true,
-    message: "Cleared stored Gemini API key from UserProperties.",
+    message: "Cleared stored Gemini API key and Agent Bearer token from UserProperties.",
     config: getSidebarConfig(),
   };
 }
@@ -605,6 +614,7 @@ function draftFeedbackForPendingRows() {
   const reviewerMode = props.getProperty(PROP_REVIEWER_MODE) || "selective";
   const apiKey = props.getProperty(PROP_API_KEY) || "";
   const agentUrl = props.getProperty(PROP_AGENT_URL) || "";
+  const agentToken = props.getProperty(PROP_AGENT_TOKEN) || "";
 
   const rubric = readRubricFromSheet();
   const sheet = ss.getSheetByName(TAB_REVIEW);
@@ -634,7 +644,9 @@ function draftFeedbackForPendingRows() {
     };
 
     const result = runMode === "agent"
-      ? gradeSubmissionAgentMode(agentUrl, "", rubric, submission)
+      ? gradeSubmissionAgentMode(agentUrl, agentToken, rubric, submission, {
+        reviewerMode: reviewerMode,
+      })
       : gradeSubmissionLiteMode(apiKey, rubric, submission, { reviewerMode: reviewerMode });
 
     const draft = result.draft;
@@ -879,12 +891,23 @@ function buildClassReteachDigestTab() {
 
   const aggregate = aggregateClassResults(rubric, stagedRecords, 0.70);
   const props = PropertiesService.getUserProperties();
+  const runMode = props.getProperty(PROP_RUN_MODE) || "lite";
   const apiKey = props.getProperty(PROP_API_KEY) || "";
+  const agentUrl = props.getProperty(PROP_AGENT_URL) || "";
+  const agentToken = props.getProperty(PROP_AGENT_TOKEN) || "";
   const paidOk = props.getProperty(PROP_PAID_ATTESTATION) === "true";
 
   let llmDigest = null;
-  let digestNote = "Deterministic anonymized stats only (set paid API key in Sidebar for AI narrative).";
-  if (apiKey && paidOk && stagedRecords.length > 0) {
+  let digestNote = "Deterministic anonymized stats only (set paid API key or Cloud Run URL in Sidebar for AI narrative).";
+  if (paidOk && stagedRecords.length > 0 && runMode === "agent" && agentUrl) {
+    try {
+      const resp = generateClassReteachDigestAgentMode(agentUrl, agentToken, rubric, aggregate);
+      llmDigest = resp.digest;
+      digestNote = "Generated via Agent Mode endpoint ($" + resp.costUsd.toFixed(4) + ").";
+    } catch (err) {
+      digestNote = "AI digest skipped (" + err.message + "); showing deterministic stats.";
+    }
+  } else if (paidOk && stagedRecords.length > 0 && apiKey) {
     try {
       const resp = generateClassReteachDigest(apiKey, rubric, aggregate);
       llmDigest = resp.digest;
@@ -918,13 +941,13 @@ function buildClassReteachDigestTab() {
       const m = llmDigest.top_misconceptions[i];
       rows.push([
         m.criterion_id + " (" + m.affected_count + " affected)",
-        m.misconception,
+        formatMisconceptionRowText(m),
       ]);
     }
     rows.push(["", ""]);
     rows.push(["5-Minute Re-teach Plan", llmDigest.five_minute_reteach_plan || ""]);
   } else {
-    rows.push(["Summary", "Run with a configured paid API key to generate top 1-3 misconceptions and a 5-minute re-teach plan."]);
+    rows.push(["Summary", "Run with a configured paid API key or Agent Mode URL to generate top 1-3 misconceptions and a 5-minute re-teach plan."]);
   }
 
   digestSheet.getRange(1, 1, rows.length, 2).setValues(rows).setWrap(true).setVerticalAlignment("top");

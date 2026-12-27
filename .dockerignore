@@ -1,0 +1,16 @@
+.git
+.venv
+data/
+evals/results/
+sheets/
+tests/
+.env
+.env.*
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.adk
+.DS_Store
+*.pyc
+*.pyo
+*.pyd

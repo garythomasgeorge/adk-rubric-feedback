@@ -21,16 +21,34 @@ def _parse_bool(raw: str) -> bool | None:
 
 
 def score_spot_check_csv(csv_path: Path) -> dict[str, object]:
-    """Read labeled rows with both reviewer_approved and human_approved populated."""
+    """Read labeled rows and score full selective pipeline plus escalated-only verdicts.
+
+    For selective routing CSVs where non-escalated rows (`escalated_to_reviewer=False`)
+    leave `reviewer_approved` blank, the pipeline's pre-teacher decision is treated as
+    approved (`True`). Rows missing `reviewer_approved` without an explicit
+    `escalated_to_reviewer=False` flag are skipped for backward compatibility.
+    """
     paired: list[dict[str, bool]] = []
+    escalated_paired: list[dict[str, bool]] = []
     with csv_path.open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         for row in reader:
-            rev = _parse_bool(str(row.get("reviewer_approved", "")))
             hum = _parse_bool(str(row.get("human_approved", "")))
-            if rev is not None and hum is not None:
-                paired.append({"reviewer_approved": rev, "human_approved": hum})
-    return reviewer_calibration_summary(paired)
+            if hum is None:
+                continue
+            rev = _parse_bool(str(row.get("reviewer_approved", "")))
+            esc = _parse_bool(str(row.get("escalated_to_reviewer", "")))
+            if rev is not None:
+                item = {"reviewer_approved": rev, "human_approved": hum}
+                paired.append(item)
+                if esc is True:
+                    escalated_paired.append(item)
+            elif esc is False:
+                paired.append({"reviewer_approved": True, "human_approved": hum})
+
+    summary: dict[str, object] = dict(reviewer_calibration_summary(paired))
+    summary["escalated_only"] = reviewer_calibration_summary(escalated_paired)
+    return summary
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -56,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
     print("## Human vs. Reviewer Calibration Summary")
     print("")
     if metrics["n"] == 0:
-        print("No completed rows found (populate both `reviewer_approved` and `human_approved`).")
+        print("No completed rows found (populate `human_approved` on sampled rows).")
         return 0
 
     print("| Metric | Value |")
@@ -71,6 +89,20 @@ def main(argv: list[str] | None = None) -> int:
         "| Confusion (TP/FP/TN/FN) | "
         f"{metrics['tp']}/{metrics['fp']}/{metrics['tn']}/{metrics['fn']} |"
     )
+
+    escalated = metrics.get("escalated_only")
+    if isinstance(escalated, dict) and escalated.get("n", 0) > 0 and escalated["n"] != metrics["n"]:
+        print("")
+        print(
+            f"**Escalated-only judge subset (`n={escalated['n']}`):** "
+            f"Agreement `{float(escalated['agreement_rate']) * 100:.1f}%`, "
+            f"Precision `{float(escalated['precision']) * 100:.1f}%`, "
+            f"Recall `{float(escalated['recall']) * 100:.1f}%`, "
+            f"False-Accept `{float(escalated['false_accept_rate']) * 100:.1f}%`, "
+            f"Cohen's Kappa `{float(escalated['cohens_kappa']):.3f}` "
+            f"(TP/FP/TN/FN: {escalated['tp']}/{escalated['fp']}/"
+            f"{escalated['tn']}/{escalated['fn']})."
+        )
     return 0
 
 

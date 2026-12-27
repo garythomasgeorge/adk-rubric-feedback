@@ -342,3 +342,82 @@ def test_scientsbank_classlabel_mapping_and_separate_qwk(tmp_path: Path) -> None
     report = (out_dir / "eval_report.md").read_text(encoding="utf-8")
     assert "Synth QWK (0-6)" in report
     assert "Public QWK (0-2)" in report
+
+
+def test_score_spot_checks_selective_mixed_rows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    csv_path = tmp_path / "selective_spot.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.DictWriter(
+            fh,
+            fieldnames=[
+                "submission_id",
+                "escalated_to_reviewer",
+                "reviewer_approved",
+                "human_approved",
+            ],
+        )
+        writer.writeheader()
+        # Escalated and rejected by reviewer; human agrees (TN).
+        writer.writerow(
+            {
+                "submission_id": "esc_1",
+                "escalated_to_reviewer": "True",
+                "reviewer_approved": "False",
+                "human_approved": "no",
+            }
+        )
+        # Escalated and approved by reviewer; human agrees (TP).
+        writer.writerow(
+            {
+                "submission_id": "esc_2",
+                "escalated_to_reviewer": "True",
+                "reviewer_approved": "True",
+                "human_approved": "yes",
+            }
+        )
+        # Not escalated (blank reviewer_approved); treated as pipeline approved -> TP.
+        writer.writerow(
+            {
+                "submission_id": "pass_1",
+                "escalated_to_reviewer": "False",
+                "reviewer_approved": "",
+                "human_approved": "yes",
+            }
+        )
+        # Not escalated (blank reviewer_approved); human flags -> FP.
+        writer.writerow(
+            {
+                "submission_id": "pass_2",
+                "escalated_to_reviewer": "False",
+                "reviewer_approved": "",
+                "human_approved": "no",
+            }
+        )
+        # Unlabeled row should be skipped.
+        writer.writerow(
+            {
+                "submission_id": "unlabeled",
+                "escalated_to_reviewer": "False",
+                "reviewer_approved": "",
+                "human_approved": "",
+            }
+        )
+
+    rc = score_spot_checks.main(["--csv", str(csv_path), "--json"])
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["n"] == 4
+    assert out["tp"] == 2
+    assert out["fp"] == 1
+    assert out["tn"] == 1
+    assert out["fn"] == 0
+    assert out["agreement_rate"] == 0.75
+    assert out["escalated_only"]["n"] == 2
+    assert out["escalated_only"]["agreement_rate"] == 1.0
+
+    rc_md = score_spot_checks.main(["--csv", str(csv_path)])
+    assert rc_md == 0
+    md_out = capsys.readouterr().out
+    assert "Escalated-only judge subset (`n=2`)" in md_out
