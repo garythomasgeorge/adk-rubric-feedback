@@ -456,6 +456,22 @@ function validateDraftPushAllowed(row) {
   };
 }
 
+function findNextReviewQueueRow(submissionIdColValues) {
+  if (!Array.isArray(submissionIdColValues) || submissionIdColValues.length === 0) {
+    return 2;
+  }
+  let lastNonEmptyIndex = -1;
+  for (let i = 0; i < submissionIdColValues.length; i += 1) {
+    const cell = Array.isArray(submissionIdColValues[i])
+      ? submissionIdColValues[i][0]
+      : submissionIdColValues[i];
+    if (String(cell === null || cell === undefined ? "" : cell).trim() !== "") {
+      lastNonEmptyIndex = i;
+    }
+  }
+  return lastNonEmptyIndex + 3;
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     normalizeText,
@@ -466,5 +482,6 @@ if (typeof module !== "undefined" && module.exports) {
     computeCostUsd,
     formatCopyReadyFeedback,
     validateDraftPushAllowed,
+    findNextReviewQueueRow,
   };
 }

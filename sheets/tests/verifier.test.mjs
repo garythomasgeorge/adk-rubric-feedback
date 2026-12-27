@@ -332,3 +332,29 @@ test("ClassroomService.gs omits final-grade writes and student return calls", ()
   assert.equal(src.includes("assignedGrade"), false);
   assert.equal(src.includes(".return("), false);
 });
+
+test("findNextReviewQueueRow ignores empty rows from stray checkboxes", () => {
+  assert.equal(gs.findNextReviewQueueRow([]), 2);
+  const twoHundredEmpty = Array.from({ length: 200 }, () => [""]);
+  assert.equal(gs.findNextReviewQueueRow(twoHundredEmpty), 2);
+
+  const fivePopulatedThenEmpty = [
+    ["sci7_01"],
+    ["sci7_02"],
+    ["sci7_03"],
+    ["sci7_04"],
+    ["sci7_05"],
+    ...Array.from({ length: 195 }, () => [""]),
+  ];
+  assert.equal(gs.findNextReviewQueueRow(fivePopulatedThenEmpty), 7);
+});
+
+test("Code.gs does not pre-fill 200 empty checkbox cells with false", () => {
+  const src = fs.readFileSync(path.join(APPS_SCRIPT_DIR, "Code.gs"), "utf8");
+  assert.equal(
+    src.includes("getRange(2, approveCol, 200, 1).setDataValidation(checkboxRule).setValue(false)"),
+    false
+  );
+  assert.equal(src.includes("findNextReviewQueueRow(idValues)"), true);
+});
+
