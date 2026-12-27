@@ -200,6 +200,11 @@ function initializeTemplateTabs() {
   // 3. Review_Queue
   const reviewSheet = _getOrCreateSheet(ss, TAB_REVIEW);
   reviewSheet.clear();
+  if (reviewSheet.getMaxRows() > 1) {
+    reviewSheet
+      .getRange(2, 1, reviewSheet.getMaxRows() - 1, reviewSheet.getMaxColumns())
+      .clearDataValidations();
+  }
   reviewSheet.getRange(1, 1, 1, REVIEW_QUEUE_COLUMNS.length).setValues([REVIEW_QUEUE_COLUMNS]);
   reviewSheet
     .getRange(1, 1, 1, REVIEW_QUEUE_COLUMNS.length)
@@ -209,11 +214,8 @@ function initializeTemplateTabs() {
     .setWrap(true);
   reviewSheet.setFrozenRows(1);
 
-  const approveCol = _colIndexByName("Approve") + 1;
   const statusCol = _colIndexByName("Status") + 1;
   const flagsCol = _colIndexByName("Confidence_and_Flags") + 1;
-  const checkboxRule = SpreadsheetApp.newDataValidation().requireCheckbox().build();
-  reviewSheet.getRange(2, approveCol, 200, 1).setDataValidation(checkboxRule).setValue(false);
 
   reviewSheet.setColumnWidth(_colIndexByName("Student_Answer") + 1, 280);
   reviewSheet.setColumnWidth(_colIndexByName("Verbatim_Evidence_Quotes") + 1, 260);
@@ -397,7 +399,9 @@ function _appendReviewQueueRows(rows) {
   }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = _getOrCreateSheet(ss, TAB_REVIEW);
-  const startRow = Math.max(sheet.getLastRow() + 1, 2);
+  const lastSheetRow = sheet.getLastRow();
+  const idValues = lastSheetRow >= 2 ? sheet.getRange(2, 1, lastSheetRow - 1, 1).getValues() : [];
+  const startRow = findNextReviewQueueRow(idValues);
   const values = rows.map(function (r) {
     const out = new Array(REVIEW_QUEUE_COLUMNS.length).fill("");
     out[_colIndexByName("Submission_ID")] = r.submissionId || "";
@@ -414,7 +418,9 @@ function _appendReviewQueueRows(rows) {
     return out;
   });
 
-  sheet.getRange(startRow, 1, values.length, REVIEW_QUEUE_COLUMNS.length).setValues(values);
+  const writtenRange = sheet.getRange(startRow, 1, values.length, REVIEW_QUEUE_COLUMNS.length);
+  writtenRange.setValues(values);
+  writtenRange.setWrap(true).setVerticalAlignment("top");
   const approveCol = _colIndexByName("Approve") + 1;
   const checkboxRule = SpreadsheetApp.newDataValidation().requireCheckbox().build();
   sheet.getRange(startRow, approveCol, values.length, 1).setDataValidation(checkboxRule);
@@ -440,8 +446,10 @@ function loadBuiltInSampleIntoSheet() {
     };
   });
   _appendReviewQueueRows(sampleSubs);
-  ss.setActiveSheet(ss.getSheetByName(TAB_REVIEW));
-  ss.toast("Loaded 5 Grade 7 Photosynthesis sample submissions.", "Sample Loaded", 5);
+  const reviewSheet = ss.getSheetByName(TAB_REVIEW);
+  ss.setActiveSheet(reviewSheet);
+  reviewSheet.setActiveRange(reviewSheet.getRange("A2"));
+  ss.toast("Loaded 5 Grade 7 Photosynthesis sample submissions at row 2.", "Sample Loaded", 5);
 }
 
 function importFromFormsOrCsvTab() {
