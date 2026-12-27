@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from google.adk.agents import LlmAgent
 from google.adk.apps import App
+from google.genai import types
 
 from app.config import get_prompt, load_settings
 from app.guardrails import (
@@ -22,6 +23,15 @@ from app.tools import (
 
 settings = load_settings()
 
+
+def _thinking_config_for(model_id: str) -> types.GenerateContentConfig:
+    thinking_level = "minimal" if "flash-lite" in model_id else "low"
+    return types.GenerateContentConfig(
+        temperature=0.0,
+        thinking_config=types.ThinkingConfig(thinking_level=thinking_level),
+    )
+
+
 grader_agent = LlmAgent(
     name="grader_agent",
     model=settings.grader_model,
@@ -32,6 +42,9 @@ grader_agent = LlmAgent(
     instruction=get_prompt("grader_system"),
     output_schema=GraderDraft,
     mode="single_turn",
+    disallow_transfer_to_parent=True,
+    disallow_transfer_to_peers=True,
+    generate_content_config=_thinking_config_for(settings.grader_model),
 )
 
 reviewer_agent = LlmAgent(
@@ -44,6 +57,9 @@ reviewer_agent = LlmAgent(
     instruction=get_prompt("reviewer_system"),
     output_schema=ReviewVerdict,
     mode="single_turn",
+    disallow_transfer_to_parent=True,
+    disallow_transfer_to_peers=True,
+    generate_content_config=_thinking_config_for(settings.reviewer_model),
 )
 
 class_digest_agent = LlmAgent(
@@ -56,6 +72,9 @@ class_digest_agent = LlmAgent(
     instruction=get_prompt("class_digest_system"),
     output_schema=ClassDigest,
     mode="single_turn",
+    disallow_transfer_to_parent=True,
+    disallow_transfer_to_peers=True,
+    generate_content_config=_thinking_config_for(settings.digest_model),
 )
 
 root_agent = LlmAgent(
@@ -75,6 +94,7 @@ root_agent = LlmAgent(
         push_approved_draft_grade,
         build_class_reteach_digest,
     ],
+    generate_content_config=_thinking_config_for(settings.grader_model),
     before_agent_callback=track_explicit_teacher_approval_turn,
     before_tool_callback=enforce_teacher_approval_gate,
 )

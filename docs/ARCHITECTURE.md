@@ -110,8 +110,8 @@ stateDiagram-v2
 
 ### ADR-003: `app/` Package Layout & ADK 2.x `mode="single_turn"` Specialists
 - **Context:** Upstream `google/adk-recipes` requires the Python package to be named `app/`, `load_dotenv()` in `app/__init__.py`, `ruff` isort treating `app` as first-party, and `tests/test_runnability.py` importing without credentials. In ADK 2.17+, `SequentialAgent`/`LoopAgent` are superseded and `mode="single_turn"` sub-agents are preferred over manual `AgentTool` wrapping.
-- **Decision:** Adopt `app/` with `mode="single_turn"` specialists (`grader_agent`, `reviewer_agent`, `class_digest_agent`) under `root_agent` and export `app = App(name="app", root_agent=root_agent)`.
-- **Consequence:** The core engine can be lifted into `google/adk-recipes/contrib/python/rubric-feedback-agent` with minimal restructuring while preserving `adk web` and `adk eval` compatibility.
+- **Decision:** Adopt `app/` with `mode="single_turn"` specialists (`grader_agent`, `reviewer_agent`, `class_digest_agent`) under `root_agent` and export `app = App(name="app", root_agent=root_agent)`. Set `disallow_transfer_to_parent=True` and `disallow_transfer_to_peers=True` on each specialist (plus `ThinkingConfig` tuned to `minimal` for Flash-Lite and `low` for Helium/Neon) so ADK 2.17 keeps `_has_function_tools(sub) == False` and preserves native Gemini `response_schema` instead of falling back to `set_model_response`.
+- **Consequence:** The core engine can be lifted into `google/adk-recipes/contrib/python/rubric-feedback-agent` with minimal restructuring while preserving `adk web`, `InMemoryRunner`, and `adk eval` compatibility and avoiding orphaned-call retry loops on structured JSON outputs.
 
 ### ADR-004: Forms/CSV Primary Input with Optional Classroom API Integration
 - **Context:** Classroom API restricts `draftGrade` writes to coursework created by the *same* Cloud project, and personal/unverified scripts trigger OAuth warnings.

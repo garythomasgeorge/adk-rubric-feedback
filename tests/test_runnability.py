@@ -13,8 +13,14 @@ def test_agent_runnability() -> None:
     assert agent_mod.root_agent.before_agent_callback is not None
     assert agent_mod.root_agent.before_tool_callback is not None
 
+    from google.adk.flows.llm_flows.basic import _has_function_tools
+
     sub_agent_names = {sub.name for sub in agent_mod.root_agent.sub_agents}
     assert sub_agent_names == {"grader_agent", "reviewer_agent", "class_digest_agent"}
+    for sub in agent_mod.root_agent.sub_agents:
+        assert sub.disallow_transfer_to_parent is True
+        assert sub.disallow_transfer_to_peers is True
+        assert _has_function_tools(sub) is False
 
     tool_names = {getattr(t, "__name__", "") for t in agent_mod.root_agent.tools}
     # Physically verify forbidden final-grade/return tools are NOT registered.

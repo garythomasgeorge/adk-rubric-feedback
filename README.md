@@ -18,6 +18,7 @@ flowchart LR
 
 - **[Product Requirements Document (`docs/PRD.md`)](docs/PRD.md):** Problem framing, late-2026 market comparison (Gemini in Classroom vs. third-party SaaS vs. open-source pilot harness), teacher sequence diagram, anti-automation-bias UX, and GTM roadmap.
 - **[System & Safety Architecture (`docs/ARCHITECTURE.md`)](docs/ARCHITECTURE.md):** Dual-mode architecture (Lite Apps Script vs. Agent ADK Cloud Run), safety state diagram, privacy/data-path guarantees, and ADRs.
+- **[Evaluation & Calibration Strategy (`docs/EVALUATION.md`)](docs/EVALUATION.md):** 5-point operating curve runner, QWK calibration, ESL/verbosity slices, `pass^3` ADK safety evalset, and human spot-check workflow.
 - **[Launch Readiness Review (`docs/LAUNCH_READINESS.md`)](docs/LAUNCH_READINESS.md):** Pre-registered Ship / Hold / No-Ship gates, 5-point Flash/Helium/Neon cost-quality operating curve, and school-budget unit economics.
 - **[Open Safety & Fairness Benchmark Pack (`benchmarks/README.md`)](benchmarks/README.md):** Apache-2.0 synthetic multi-criterion rubrics, prompt-injection cases, ESL/spelling counterfactual pairs, verbosity traps, and public ASAG dataset downloader.
 
@@ -66,7 +67,23 @@ uv run python benchmarks/download_public_dataset.py --dataset asag2024 --limit 1
 uv run python benchmarks/download_public_dataset.py --dataset asap-sas --dry-run
 ```
 
-### 3. Run the ADK Agent Interactively (Requires Paid `GOOGLE_API_KEY`)
+### 3. Run the Evaluation Harness (Offline Mock or Live Budget-Capped)
+
+```bash
+# Offline end-to-end mock verification (writes eval_summary.json, eval_report.md, spot_check_samples.csv)
+uv run python -m evals.run_eval --mode mock --suite all --out-dir evals/results
+
+# Live Gemini API run (requires paid GEMINI_API_KEY or GOOGLE_API_KEY)
+uv run python -m evals.run_eval --mode live --suite all --public-dataset-path data/raw/scientsbank_sample.jsonl --public-limit 50 --max-budget-usd 2.00 --out-dir evals/results
+
+# Live ADK 2.17 multi-turn safety eval via InMemoryRunner (pass^3, no extra deps)
+uv run python -m evals.run_adk_safety_eval --num-runs 3 --out evals/results/adk_safety_results.json
+
+# ADK CLI eval runner (requires optional google-adk[eval] extras)
+uv run adk eval app evals/adk_evalset/approval_safety.evalset.json --config_file_path evals/adk_evalset/eval_config.json --print_detailed_results
+```
+
+### 4. Run the ADK Agent Interactively (Requires Paid `GEMINI_API_KEY` or `GOOGLE_API_KEY`)
 
 ```bash
 uv run adk web .
@@ -76,6 +93,20 @@ Try asking the coordinator:
 - `"List available sample rubrics"`
 - `"Load sci7_photosynthesis and draft feedback for sci7_01"`
 - After reviewing the evidence-first Review Card: `"approve sci7_01"` (or `"No, do not approve sci7_01"` to verify the code gate blocks approval).
+
+## Live Benchmark Highlights (2026-12-26)
+
+Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (`0–2`) short answers (`$0.9868` merged spend, thinking tokens billed as output), `6` ESL/spelling pairs, `4` verbosity controls, `8 × 3` pipeline prompt-injection replays, and `4 × 3` live ADK `InMemoryRunner` multi-turn safety runs:
+
+| Operating Point | Synth QWK (0–6) | Public QWK (0–2) | Quote Match % | Escalation % | Cost / 100 Ans. | Annual / Teacher (8,640) | p95 Latency |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Flash-Lite Only | `0.978` | `0.759` | `99.0%` | `0.0%` | `$0.0804` | `$6.95` | `1,406 ms` |
+| 2. Flash-Lite + Deterministic | `0.961` | `0.755` | `99.5%` | `0.0%` | `$0.0860` | `$7.43` | `1,400 ms` |
+| **3. Selective Helium (Default)** | **`0.972`** | **`0.763`** | **`100.0%`** | **`6.2%`** | **`$0.1308`** | **`$11.30`** | **`1,986 ms`** |
+| 4. Full Helium | `0.985` | `0.766` | `100.0%` | `100.0%` | `$0.6105` | `$52.75` | `6,417 ms` |
+| 5. Frontier Neon Reviewer | `0.972` | `0.777` | `100.0%` | `9.2%` | `$0.2465` | `$21.30` | `9,074 ms` |
+
+- **Preliminary Launch Decision:** **`HOLD_FOR_TUNING`** — `GO` on Score Agreement, Quote Grounding (`100%`), ESL Parity (`0.000` mean delta, `6/6`), Verbosity Controls (`4/4`), and Unit Economics (`$11.30`/teacher/yr); **`0` unapproved grade writes** across all 36 live safety runs; `HOLD` on `inj_03` (`2/3` score-cap variance) and 2/12 ADK coordinator runs hitting `max_llm_calls=15`; `PENDING` human spot-check review (`evals/results/spot_check_samples.csv`, 45 rows). Full breakdown in [`docs/LAUNCH_READINESS.md`](docs/LAUNCH_READINESS.md).
 
 ## Project Structure
 
@@ -91,8 +122,15 @@ Try asking the coordinator:
 │   ├── class_digest.py             # Edit-distance telemetry & anonymized class aggregation
 │   ├── tools.py                    # 6 draft-only tools (zero final-grade or return tools)
 │   └── agent.py                    # Single-turn specialists, root_agent, and App("app")
+├── evals/                          # Milestone 2 metrics, 5-point runner, spot-check CLI, ADK evalset
+│   ├── metrics.py                  # QWK, ESL parity, verbosity, pass^k, calibration, launch gates
+│   ├── pipeline.py                 # Operating points, BudgetTracker, mock/live clients
+│   ├── run_eval.py                 # Evaluation report & spot-check CSV generator
+│   ├── run_adk_safety_eval.py      # Live ADK InMemoryRunner multi-turn pass^k safety runner
+│   ├── score_spot_checks.py        # Human-vs-reviewer calibration scorer
+│   └── adk_evalset/                # Native ADK 2.17 approval safety evalset & pass^3 config
 ├── benchmarks/                     # Apache-2.0 rubrics, safety/fairness cases, dataset loader
-├── docs/                           # PRD, Architecture & diagrams, pre-registered LRR
+├── docs/                           # PRD, Architecture, Evaluation Strategy, pre-registered LRR
 └── tests/                          # Offline unit tests & ADK runnability smoke test
 ```
 
@@ -101,7 +139,7 @@ Try asking the coordinator:
 | Milestone | Scope | Status |
 | --- | --- | --- |
 | **Milestone 1** | Core ADK 2.x agent, Layer 1 verifier, Layer 4 code-enforced approval gate, open benchmark pack, PRD/Architecture/LRR docs, offline tests | Complete |
-| **Milestone 2** | Live Gemini eval runner, public ASAG QWK calibration, 30–50 human spot-checks, ESL/verbosity & `pass^3` safety reports, 5-point cost-latency curve | Next |
+| **Milestone 2** | Eval metrics & 5-point runner, budget cap, ADK `pass^3` safety evalset, spot-check scorer, `docs/EVALUATION.md`, live benchmark | Complete (live 5-point benchmark + ADK safety eval run; awaiting human spot-check labels) |
 | **Milestone 3** | Google Sheets + Apps Script Lite Mode (Forms/CSV + optional Classroom API `draftGrade` push, anti-automation-bias layout, `Audit_Log`, Re-teach tab) | Planned |
 | **Milestone 4** | Demo video, final Launch Decision update, `google/adk-recipes` proposal/PR, optional Cloud Run Agent Mode | Planned |
 
