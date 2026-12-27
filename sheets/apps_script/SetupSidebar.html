@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rubric Feedback Setup</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8f9fa;
+      --border: #5f6368;
+      --border-subtle: #dadce0;
+      --text: #202124;
+      --muted: #5f6368;
+      --primary: #1a73e8;
+      --primary-hover: #1557b0;
+      --error: #c5221f;
+      --error-bg: #fce8e6;
+      --ok: #137333;
+      --ok-bg: #e6f4ea;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      color: var(--text);
+      background: var(--bg);
+      margin: 0;
+      padding: 1rem;
+    }
+
+    h1 {
+      font-size: 1.125rem;
+      margin-block: 0 0.25rem;
+    }
+
+    .subtitle {
+      font-size: 0.8125rem;
+      color: var(--muted);
+      margin-block: 0 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+      margin-block-end: 1.125rem;
+    }
+
+    label.field-label {
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-block-end: 0.125rem;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    input[type="url"] {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      padding: 0.625rem 0.75rem;
+      min-height: 44px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      background: var(--bg);
+      width: 100%;
+    }
+
+    input[type="radio"],
+    input[type="checkbox"] {
+      accent-color: var(--primary);
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      flex-shrink: 0;
+      margin: 0;
+    }
+
+    fieldset {
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 0.75rem;
+      margin-inline: 0;
+      margin-block: 0 1.125rem;
+      background: var(--surface);
+    }
+
+    legend {
+      font-weight: 600;
+      font-size: 0.875rem;
+      padding-inline: 0.25rem;
+    }
+
+    .choice-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding-block: 0.35rem;
+    }
+
+    .choice-row label {
+      font-size: 0.875rem;
+      cursor: pointer;
+    }
+
+    .secret-row {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .secret-row input {
+      flex: 1 1 auto;
+    }
+
+    button {
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.875rem;
+      min-height: 44px;
+      padding: 0.5rem 0.875rem;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      background: var(--primary);
+      color: #ffffff;
+      margin-block-end: 0.5rem;
+    }
+
+    button[type="submit"]:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    button[type="submit"]:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    button.secondary {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    button.secondary.full {
+      width: 100%;
+    }
+
+    :is(input, button):focus-visible {
+      outline: 3px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .error-msg {
+      display: none;
+      color: var(--error);
+      background: var(--error-bg);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.8rem;
+      margin-block-start: 0.25rem;
+    }
+
+    :is(:user-invalid, .user-invalid-fallback) {
+      border-color: var(--error);
+      background: var(--error-bg);
+    }
+
+    :is(input:user-invalid, input.user-invalid-fallback) ~ .error-msg,
+    .field:has(:is(:user-invalid, .user-invalid-fallback)) > .error-msg {
+      display: block;
+    }
+
+    input:user-valid {
+      border-color: var(--ok);
+    }
+
+    .status-banner {
+      display: none;
+      padding: 0.625rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.825rem;
+      margin-block-start: 0.75rem;
+      border: 1px solid transparent;
+    }
+
+    .status-banner.ok {
+      display: block;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border-color: var(--ok);
+    }
+
+    .status-banner.err {
+      display: block;
+      background: var(--error-bg);
+      color: var(--error);
+      border-color: var(--error);
+    }
+
+    .key-badge {
+      font-size: 0.78rem;
+      color: var(--ok);
+      background: var(--ok-bg);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      margin-block-end: 0.25rem;
+    }
+
+    .hidden-section {
+      display: none;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="setup-heading">Rubric Feedback Setup</h1>
+  <p class="subtitle" id="spec-meta">Keys live in UserProperties — never in sheet cells.</p>
+
+  <form id="setup-form" aria-labelledby="setup-heading" novalidate>
+    <fieldset>
+      <legend>Run Mode</legend>
+      <div class="choice-row">
+        <input type="radio" id="mode-lite" name="runMode" value="lite" checked>
+        <label for="mode-lite"><strong>Lite Mode</strong> — Direct paid Gemini API (no server)</label>
+      </div>
+      <div class="choice-row">
+        <input type="radio" id="mode-agent" name="runMode" value="agent">
+        <label for="mode-agent"><strong>Agent Mode</strong> — School Cloud Run ADK endpoint</label>
+      </div>
+    </fieldset>
+
+    <div class="field" id="api-key-group">
+      <label class="field-label" for="api-key-input">Paid Gemini API Key</label>
+      <span id="api-key-hint" class="hint">Stored in your personal script UserProperties. Leave blank to keep an already saved key.</span>
+      <div id="saved-key-badge" class="key-badge hidden-section">✓ Key already saved in UserProperties</div>
+      <div class="secret-row">
+        <input
+          type="password"
+          id="api-key-input"
+          name="apiKey"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          aria-describedby="api-key-hint"
+          data-error="api-key-error"
+        >
+        <button
+          id="toggle-key-btn"
+          type="button"
+          class="secondary"
+          aria-pressed="false"
+          aria-label="Show API key"
+          aria-describedby="toggle-key-warning"
+        >Show</button>
+        <span id="toggle-key-warning" class="visually-hidden">Warning: displays your API key on screen.</span>
+      </div>
+      <div id="api-key-error" class="error-msg">
+        <span role="img" aria-label="Error">❌</span> Enter a paid Gemini API key for Lite Mode.
+      </div>
+    </div>
+
+    <div class="field hidden-section" id="agent-url-group">
+      <label class="field-label" for="agent-url-input">ADK Agent HTTPS Endpoint URL</label>
+      <span id="agent-url-hint" class="hint">Must begin with https:// (for example, your Cloud Run URL).</span>
+      <input
+        type="url"
+        id="agent-url-input"
+        name="agentEndpointUrl"
+        pattern="https://.*"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="none"
+        spellcheck="false"
+        enterkeyhint="next"
+        aria-describedby="agent-url-hint"
+        data-error="agent-url-error"
+      >
+      <div id="agent-url-error" class="error-msg">
+        <span role="img" aria-label="Error">❌</span> Enter a valid URL starting with https://.
+      </div>
+    </div>
+
+    <fieldset>
+      <legend>Reviewer Policy (Layer 2)</legend>
+      <div class="choice-row">
+        <input type="radio" id="rev-selective" name="reviewerMode" value="selective" checked>
+        <label for="rev-selective"><strong>Selective (Recommended)</strong> — escalate low-confidence, failed, or flagged drafts</label>
+      </div>
+      <div class="choice-row">
+        <input type="radio" id="rev-off" name="reviewerMode" value="off">
+        <label for="rev-off"><strong>Off</strong> — Layer 1 deterministic checks only</label>
+      </div>
+      <div class="choice-row">
+        <input type="radio" id="rev-always" name="reviewerMode" value="always">
+        <label for="rev-always"><strong>Always</strong> — run reviewer on every row (higher cost)</label>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <div class="choice-row">
+        <input
+          type="checkbox"
+          id="paid-attestation"
+          name="paidTierAttested"
+          required
+          data-error="attest-error"
+        >
+        <label for="paid-attestation">
+          I confirm this key uses a <strong>paid Gemini API plan or Vertex AI</strong> — never the free tier — for real student work. <span aria-hidden="true">*</span>
+        </label>
+      </div>
+      <div id="attest-error" class="error-msg">
+        <span role="img" aria-label="Error">❌</span> Confirm the paid-tier privacy notice to continue.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="choice-row">
+        <input type="checkbox" id="post-drive-comment" name="postDriveComment">
+        <label for="post-drive-comment">
+          Also attempt Drive comments on turned-in Google Docs (falls back to Copy_Ready_Feedback column if blocked).
+        </label>
+      </div>
+    </div>
+
+    <button id="save-btn" type="submit">Save Settings</button>
+    <button id="clear-key-btn" type="button" class="secondary full">Clear Stored Key</button>
+  </form>
+
+  <div id="status-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const form = document.getElementById("setup-form");
+      const modeLite = document.getElementById("mode-lite");
+      const modeAgent = document.getElementById("mode-agent");
+      const apiKeyInput = document.getElementById("api-key-input");
+      const savedKeyBadge = document.getElementById("saved-key-badge");
+      const toggleKeyBtn = document.getElementById("toggle-key-btn");
+      const agentGroup = document.getElementById("agent-url-group");
+      const agentUrlInput = document.getElementById("agent-url-input");
+      const paidCheckbox = document.getElementById("paid-attestation");
+      const driveCommentCheckbox = document.getElementById("post-drive-comment");
+      const saveBtn = document.getElementById("save-btn");
+      const clearKeyBtn = document.getElementById("clear-key-btn");
+      const statusBanner = document.getElementById("status-banner");
+      const specMeta = document.getElementById("spec-meta");
+
+      let hasSavedKey = false;
+
+      // Single polite live region for blur/change validation announcements.
+      const announcer = document.createElement("div");
+      announcer.setAttribute("aria-live", "polite");
+      announcer.classList.add("visually-hidden");
+      document.body.appendChild(announcer);
+      let announceTimer;
+      let announcedField;
+
+      const flagged = new WeakSet();
+      const announced = new WeakSet();
+
+      function linkError(el, shown) {
+        const errorId = el.dataset.error;
+        if (!errorId) return;
+        const ids = (el.getAttribute("aria-describedby") || "")
+          .split(/\s+/)
+          .filter(function (id) { return id && id !== errorId; });
+        if (shown) ids.push(errorId);
+        if (ids.length) el.setAttribute("aria-describedby", ids.join(" "));
+        else el.removeAttribute("aria-describedby");
+      }
+
+      function spokenText(node) {
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll('[aria-hidden="true"]').forEach(function (n) { n.remove(); });
+        copy.querySelectorAll('[role="img"][aria-label]').forEach(function (n) {
+          n.replaceWith(n.getAttribute("aria-label") + ": ");
+        });
+        return copy.textContent.replace(/\s+/g, " ").trim();
+      }
+
+      function announceError(el) {
+        const error = document.getElementById(el.dataset.error);
+        if (!error) return;
+        const label = el.labels && el.labels[0] ? spokenText(el.labels[0]) + ": " : "";
+        clearTimeout(announceTimer);
+        announcer.textContent = "";
+        announcedField = el;
+        announceTimer = setTimeout(function () {
+          announcer.textContent = label + spokenText(error);
+        }, 400);
+      }
+
+      function syncAria(el, announce) {
+        if (!el || !el.matches || !el.matches("input, select, textarea")) return;
+        let isInvalid = false;
+        try {
+          isInvalid = el.matches(":user-invalid");
+        } catch (err) {
+          isInvalid = el.classList.contains("user-invalid-fallback");
+        }
+        if (isInvalid) {
+          if (announce && !announced.has(el)) {
+            announceError(el);
+            announced.add(el);
+          }
+          el.setAttribute("aria-invalid", "true");
+          linkError(el, true);
+          flagged.add(el);
+        } else if (flagged.has(el) || el.getAttribute("aria-invalid") !== "true") {
+          el.setAttribute("aria-invalid", "false");
+          linkError(el, false);
+          flagged.delete(el);
+          announced.delete(el);
+          if (announcedField === el) {
+            clearTimeout(announceTimer);
+            announcer.textContent = "";
+          }
+        }
+      }
+
+      function showStatus(text, isError) {
+        statusBanner.textContent = (isError ? "❌ " : "✓ ") + text;
+        statusBanner.className = "status-banner " + (isError ? "err" : "ok");
+      }
+
+      function updateModeVisibility() {
+        const isAgent = modeAgent.checked;
+        agentGroup.classList.toggle("hidden-section", !isAgent);
+        agentUrlInput.required = isAgent;
+        apiKeyInput.required = !isAgent && !hasSavedKey;
+        if (!isAgent) {
+          agentUrlInput.setCustomValidity("");
+          agentUrlInput.classList.remove("user-invalid-fallback");
+          syncAria(agentUrlInput, false);
+        }
+        apiKeyInput.setCustomValidity("");
+        syncAria(apiKeyInput, false);
+      }
+
+      function applyConfig(cfg) {
+        if (!cfg) return;
+        hasSavedKey = Boolean(cfg.hasApiKey);
+        savedKeyBadge.classList.toggle("hidden-section", !hasSavedKey);
+        modeAgent.checked = cfg.runMode === "agent";
+        modeLite.checked = !modeAgent.checked;
+        const revId = "rev-" + (cfg.reviewerMode || "selective");
+        const revEl = document.getElementById(revId);
+        if (revEl) revEl.checked = true;
+        agentUrlInput.value = cfg.agentEndpointUrl || "";
+        paidCheckbox.checked = Boolean(cfg.paidTierAttested);
+        driveCommentCheckbox.checked = Boolean(cfg.postDriveComment);
+        specMeta.textContent =
+          "Spec v" + (cfg.specVersion || "1.0.0") +
+          " · " + (cfg.graderModel || "gemini-3.5-flash-lite") +
+          " / " + (cfg.reviewerModel || "gemini-helium");
+        updateModeVisibility();
+      }
+
+      toggleKeyBtn.addEventListener("click", function () {
+        const showing = apiKeyInput.type === "text";
+        apiKeyInput.type = showing ? "password" : "text";
+        toggleKeyBtn.setAttribute("aria-pressed", showing ? "false" : "true");
+        toggleKeyBtn.setAttribute("aria-label", showing ? "Show API key" : "Hide API key");
+        toggleKeyBtn.textContent = showing ? "Show" : "Hide";
+      });
+
+      modeLite.addEventListener("change", updateModeVisibility);
+      modeAgent.addEventListener("change", updateModeVisibility);
+
+      form.querySelectorAll("input, select, textarea").forEach(function (el) {
+        syncAria(el, false);
+      });
+
+      form.addEventListener("blur", function (e) { syncAria(e.target, true); }, true);
+      form.addEventListener("input", function (e) {
+        if (e.target.setCustomValidity) e.target.setCustomValidity("");
+        e.target.classList.remove("user-invalid-fallback");
+        if (e.target.hasAttribute("aria-invalid")) syncAria(e.target, false);
+      });
+      form.addEventListener("change", function (e) {
+        if (e.target.setCustomValidity) e.target.setCustomValidity("");
+        e.target.classList.remove("user-invalid-fallback");
+        syncAria(e.target, true);
+      }, true);
+      form.addEventListener("invalid", function (e) {
+        e.target.classList.add("user-invalid-fallback");
+        announced.add(e.target);
+        syncAria(e.target, false);
+      }, true);
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        updateModeVisibility();
+
+        if (modeLite.checked && !hasSavedKey && !apiKeyInput.value.trim()) {
+          apiKeyInput.setCustomValidity("Enter a paid Gemini API key for Lite Mode.");
+        }
+        if (modeAgent.checked && agentUrlInput.value.trim().indexOf("https://") !== 0) {
+          agentUrlInput.setCustomValidity("Enter a valid URL starting with https://.");
+        }
+
+        if (!form.checkValidity()) {
+          const firstInvalid = form.querySelector(":invalid");
+          if (firstInvalid) firstInvalid.focus();
+          return;
+        }
+
+        const selectedRev = form.querySelector('input[name="reviewerMode"]:checked');
+        const payload = {
+          runMode: modeAgent.checked ? "agent" : "lite",
+          apiKey: apiKeyInput.value.trim(),
+          agentEndpointUrl: agentUrlInput.value.trim(),
+          reviewerMode: selectedRev ? selectedRev.value : "selective",
+          paidTierAttested: paidCheckbox.checked,
+          postDriveComment: driveCommentCheckbox.checked,
+        };
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = "Saving...";
+        if (typeof google !== "undefined" && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(function (res) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "Save Settings";
+              apiKeyInput.value = "";
+              applyConfig(res.config);
+              showStatus(res.message || "Settings saved.", false);
+            })
+            .withFailureHandler(function (err) {
+              saveBtn.disabled = false;
+              saveBtn.textContent = "Save Settings";
+              showStatus(err.message || "Failed to save settings.", true);
+            })
+            .saveSidebarConfig(payload);
+        } else {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Save Settings";
+          showStatus("Preview mode: open inside Google Sheets to persist settings.", false);
+        }
+      });
+
+      clearKeyBtn.addEventListener("click", function () {
+        if (typeof google !== "undefined" && google.script && google.script.run) {
+          clearKeyBtn.disabled = true;
+          google.script.run
+            .withSuccessHandler(function (res) {
+              clearKeyBtn.disabled = false;
+              apiKeyInput.value = "";
+              applyConfig(res.config);
+              showStatus(res.message || "Stored key cleared.", false);
+            })
+            .withFailureHandler(function (err) {
+              clearKeyBtn.disabled = false;
+              showStatus(err.message || "Failed to clear key.", true);
+            })
+            .clearStoredApiKey();
+        }
+      });
+
+      if (typeof google !== "undefined" && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(applyConfig)
+          .withFailureHandler(function (err) {
+            showStatus(err.message || "Could not load saved configuration.", true);
+          })
+          .getSidebarConfig();
+      }
+    })();
+  </script>
+</body>
+</html>

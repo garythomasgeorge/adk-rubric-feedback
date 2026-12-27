@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD): Rubric Feedback Agent
 
-- **Status:** Active — Milestone 1 Complete (Core ADK Engine, Guardrails & Open Benchmarks)
+- **Status:** Active — Milestones 1–3 Complete (ADK Engine, Live Evals, Sheets/Apps Script Front Door)
 - **Owner:** Gary George
 - **License:** Apache-2.0
 - **Working Package Name:** `rubric-feedback-agent` (no Google or Classroom branding in the package)
