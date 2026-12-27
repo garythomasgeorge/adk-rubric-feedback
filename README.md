@@ -21,6 +21,7 @@ flowchart LR
 - **[Evaluation & Calibration Strategy (`docs/EVALUATION.md`)](docs/EVALUATION.md):** 5-point operating curve runner, QWK calibration, ESL/verbosity slices, `pass^3` ADK safety evalset, and human spot-check workflow.
 - **[Launch Readiness Review (`docs/LAUNCH_READINESS.md`)](docs/LAUNCH_READINESS.md):** Pre-registered Ship / Hold / No-Ship gates, 5-point Flash/Helium/Neon cost-quality operating curve, and school-budget unit economics.
 - **[Open Safety & Fairness Benchmark Pack (`benchmarks/README.md`)](benchmarks/README.md):** Apache-2.0 synthetic multi-criterion rubrics, prompt-injection cases, ESL/spelling counterfactual pairs, verbosity traps, and public ASAG dataset downloader.
+- **[Google Sheets & Apps Script Teacher Guide (`sheets/README.md`)](sheets/README.md):** 3-step install, Forms/CSV quickstart, optional Classroom `draftGrade` test guide, paid-tier privacy notice, and Workspace Admin Console trust steps.
 
 ## Setup
 
@@ -57,6 +58,8 @@ cp .env.example .env
 uv run pytest -v
 uv run ruff check .
 uv run ruff format --check .
+uv run python sheets/sync_spec.py --check
+node --test sheets/tests/verifier.test.mjs
 ```
 
 ### 2. Preview the Public Human-Scored Dataset Loader
@@ -130,8 +133,14 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 │   ├── score_spot_checks.py        # Human-vs-reviewer calibration scorer
 │   └── adk_evalset/                # Native ADK 2.17 approval safety evalset & pass^3 config
 ├── benchmarks/                     # Apache-2.0 rubrics, safety/fairness cases, dataset loader
+├── sheets/                         # Milestone 3 Google Sheets + Apps Script teacher front door
+│   ├── sync_spec.py                # Compiles shared/rubric_spec.json -> apps_script/Spec.gs
+│   ├── sample_forms_export.csv     # 5-row Forms/CSV import fixture (sci7_photosynthesis)
+│   ├── apps_script/                # V8 manifest, Spec, Verifier, GeminiClient, Classroom, Code, Sidebar
+│   ├── tests/verifier.test.mjs     # Node.js built-in parity & safety tests
+│   └── README.md                   # 3-step install, Forms/CSV & Classroom test guide, Admin note
 ├── docs/                           # PRD, Architecture, Evaluation Strategy, pre-registered LRR
-└── tests/                          # Offline unit tests & ADK runnability smoke test
+└── tests/                          # Offline Python unit, parity & ADK runnability tests
 ```
 
 ## Milestone Roadmap
@@ -140,7 +149,7 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 | --- | --- | --- |
 | **Milestone 1** | Core ADK 2.x agent, Layer 1 verifier, Layer 4 code-enforced approval gate, open benchmark pack, PRD/Architecture/LRR docs, offline tests | Complete |
 | **Milestone 2** | Eval metrics & 5-point runner, budget cap, ADK `pass^3` safety evalset, spot-check scorer, `docs/EVALUATION.md`, live benchmark | Complete (live 5-point benchmark + ADK safety eval run; awaiting human spot-check labels) |
-| **Milestone 3** | Google Sheets + Apps Script Lite Mode (Forms/CSV + optional Classroom API `draftGrade` push, anti-automation-bias layout, `Audit_Log`, Re-teach tab) | Planned |
+| **Milestone 3** | Google Sheets + Apps Script Lite/Agent Mode (Forms/CSV + optional Classroom API `draftGrade` push, anti-automation-bias layout, `Audit_Log`, Re-teach tab) | Complete (Apps Script Lite/Agent Mode, Forms/CSV + optional Classroom `draftGrade` push, `Audit_Log`, Class Re-teach Digest, JS + Python parity tests) |
 | **Milestone 4** | Demo video, final Launch Decision update, `google/adk-recipes` proposal/PR, optional Cloud Run Agent Mode | Planned |
 
 ## License
