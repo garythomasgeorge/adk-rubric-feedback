@@ -53,6 +53,26 @@ def test_sample_forms_export_csv_integrity() -> None:
         assert row["Answer"].strip()
 
 
+def test_additional_sample_csv_fixtures_integrity() -> None:
+    expected = {
+        "history_industrial_rev.csv": 5,
+        "ela_water_cer.csv": 5,
+        "photosynthesis_esl_and_safety.csv": 4,
+    }
+    samples_dir = SHEETS_DIR / "samples"
+    assert sorted(p.name for p in samples_dir.glob("*.csv")) == sorted(expected.keys())
+    for filename, expected_count in expected.items():
+        with (samples_dir / filename).open("r", encoding="utf-8", newline="") as fh:
+            reader = csv.DictReader(fh)
+            assert reader.fieldnames == ["Timestamp", "Student_Label", "Answer"]
+            rows = list(reader)
+        assert len(rows) == expected_count
+        for row in rows:
+            assert row["Timestamp"].strip()
+            assert row["Student_Label"].strip()
+            assert row["Answer"].strip()
+
+
 def test_apps_script_node_unit_tests_pass() -> None:
     node_bin = shutil.which("node")
     assert node_bin is not None, "node is required to run Apps Script JS parity tests."
