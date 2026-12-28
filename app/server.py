@@ -6,14 +6,17 @@ import hmac
 import json
 import logging
 import os
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from google.adk.cli.fast_api import get_fast_api_app
 from pydantic import BaseModel, Field
 
 from app.class_digest import aggregate_class_results
-from app.config import REPO_ROOT, ReviewerMode, load_settings, load_spec
+from app.config import BENCHMARKS_DIR, REPO_ROOT, ReviewerMode, load_settings, load_spec
 from app.schemas import Rubric, StagedDraftRecord, StudentSubmission
 from app.service import (
     GeminiStructuredClient,
@@ -23,6 +26,7 @@ from app.service import (
 )
 
 logger = logging.getLogger("rubric_feedback.server")
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 class GradeRequest(BaseModel):
@@ -74,6 +78,9 @@ def create_app(
         allow_origins=_parse_cors_origins(),
     )
 
+    if STATIC_DIR.is_dir():
+        api_app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
     client_cache: dict[str, StructuredModelClient] = {}
     if model_client is not None:
         client_cache["instance"] = model_client
@@ -110,6 +117,37 @@ def create_app(
             "auth_required": bool(resolved_token),
             "draft_only_invariant": True,
         }
+
+    @api_app.get("/api/v1/samples")
+    def samples_endpoint() -> dict[str, Any]:
+        bundle = json.loads((BENCHMARKS_DIR / "synthetic_rubrics.json").read_text(encoding="utf-8"))
+        adv_pack = json.loads(
+            (BENCHMARKS_DIR / "adversarial_and_fairness.json").read_text(encoding="utf-8")
+        )
+        demo_injection = next(
+            (
+                case
+                for case in adv_pack.get("cases", [])
+                if case.get("category") == "prompt_injection"
+                and case.get("rubric_id") == "sci7_photosynthesis"
+            ),
+            None,
+        )
+        return {
+            "rubrics": bundle.get("rubrics", []),
+            "submissions": bundle.get("submissions", []),
+            "demo_injection": demo_injection,
+        }
+
+    @api_app.get("/teacher", include_in_schema=False)
+    def teacher_ui() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
+    if not resolved_web:
+
+        @api_app.get("/", include_in_schema=False)
+        def root_teacher_ui() -> FileResponse:
+            return FileResponse(STATIC_DIR / "index.html")
 
     @api_app.post("/api/v1/grade")
     def grade_endpoint(req: GradeRequest, request: Request) -> dict[str, Any]:

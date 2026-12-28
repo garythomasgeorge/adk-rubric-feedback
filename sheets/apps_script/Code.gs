@@ -40,6 +40,56 @@ const AUDIT_LOG_HEADERS = [
   "Notes",
 ];
 
+function _readEffectiveAgentSettings(userProps) {
+  const docProps = PropertiesService.getDocumentProperties();
+  return resolveEffectiveAgentSettings(
+    {
+      RUN_MODE: userProps.getProperty(PROP_RUN_MODE) || "",
+      AGENT_ENDPOINT_URL: userProps.getProperty(PROP_AGENT_URL) || "",
+    },
+    {
+      RUN_MODE: docProps.getProperty(PROP_RUN_MODE) || "",
+      AGENT_ENDPOINT_URL: docProps.getProperty(PROP_AGENT_URL) || "",
+    }
+  );
+}
+
+function configureDistrictAgentUrl() {
+  const ui = SpreadsheetApp.getUi();
+  const docProps = PropertiesService.getDocumentProperties();
+  const current = docProps.getProperty(PROP_AGENT_URL) || "(none)";
+  const resp = ui.prompt(
+    "District IT Setup — Shared Cloud Run URL",
+    "Enter the school/district HTTPS Cloud Run URL to pre-configure Agent Mode for all copies/users of this Sheet (leave blank to clear).\n\nCurrent: " +
+      current +
+      "\n\nSecurity note: API keys and Bearer tokens are NEVER stored here — only the public HTTPS URL.",
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (resp.getSelectedButton() !== ui.Button.OK) {
+    return;
+  }
+  const url = resp.getResponseText().trim().replace(/\/+$/, "");
+  if (!url) {
+    docProps.deleteProperty(PROP_AGENT_URL);
+    docProps.deleteProperty(PROP_RUN_MODE);
+    ui.alert("Cleared shared district Cloud Run URL from this Sheet.");
+    return;
+  }
+  if (url.indexOf("https://") !== 0) {
+    ui.alert("URL must begin with https://");
+    return;
+  }
+  docProps.setProperty(PROP_AGENT_URL, url);
+  docProps.setProperty(PROP_RUN_MODE, "agent");
+  ui.alert(
+    "District URL Saved",
+    "Shared Agent Mode URL saved in DocumentProperties:\n" +
+      url +
+      "\n\nTeachers using this Sheet inherit Agent Mode automatically without editing code or API keys.",
+    ui.ButtonSet.OK
+  );
+}
+
 function onOpen() {
   const ui = SpreadsheetApp.getUi();
   const classroomMenu = ui
@@ -48,6 +98,10 @@ function onOpen() {
     .addItem("Create Assignment from Rubric Tab", "menuCreateClassroomAssignment")
     .addItem("Pull Submissions from Assignment...", "menuPullClassroomSubmissions");
 
+  const adminMenu = ui
+    .createMenu("District IT Setup (Optional)")
+    .addItem("Set Shared Cloud Run URL for This Sheet", "configureDistrictAgentUrl");
+
   ui.createMenu("Rubric Feedback")
     .addItem("1. Setup & API Key (Sidebar)", "showSetupSidebar")
     .addItem("2. Initialize / Reset Sheet Tabs", "initializeTemplateTabs")
@@ -55,6 +109,7 @@ function onOpen() {
     .addItem("Load Built-in Sample (Grade 7 Photosynthesis)", "loadBuiltInSampleIntoSheet")
     .addItem("Import from Forms / CSV Tab...", "importFromFormsOrCsvTab")
     .addSubMenu(classroomMenu)
+    .addSubMenu(adminMenu)
     .addSeparator()
     .addItem("3. Draft Feedback for Ungraded Rows", "draftFeedbackForPendingRows")
     .addItem("4. Push Approved Draft Grades (draftGrade Only)", "pushApprovedRows")
@@ -75,14 +130,16 @@ function showSetupSidebar() {
  */
 function getSidebarConfig() {
   const props = PropertiesService.getUserProperties();
+  const effective = _readEffectiveAgentSettings(props);
   const rawKey = props.getProperty(PROP_API_KEY) || "";
   const rawToken = props.getProperty(PROP_AGENT_TOKEN) || "";
   return {
     hasApiKey: rawKey.trim().length > 0,
     hasAgentToken: rawToken.trim().length > 0,
-    runMode: props.getProperty(PROP_RUN_MODE) || "lite",
+    runMode: effective.runMode,
     reviewerMode: props.getProperty(PROP_REVIEWER_MODE) || "selective",
-    agentEndpointUrl: props.getProperty(PROP_AGENT_URL) || "",
+    agentEndpointUrl: effective.agentEndpointUrl,
+    inheritedFromDistrict: effective.inheritedFromDistrict,
     paidTierAttested: props.getProperty(PROP_PAID_ATTESTATION) === "true",
     postDriveComment: props.getProperty(PROP_POST_DRIVE_COMMENT) === "true",
     specVersion: RUBRIC_SPEC.spec_version,
@@ -610,10 +667,11 @@ function draftFeedbackForPendingRows() {
     return;
   }
 
-  const runMode = props.getProperty(PROP_RUN_MODE) || "lite";
+  const effective = _readEffectiveAgentSettings(props);
+  const runMode = effective.runMode;
   const reviewerMode = props.getProperty(PROP_REVIEWER_MODE) || "selective";
   const apiKey = props.getProperty(PROP_API_KEY) || "";
-  const agentUrl = props.getProperty(PROP_AGENT_URL) || "";
+  const agentUrl = effective.agentEndpointUrl;
   const agentToken = props.getProperty(PROP_AGENT_TOKEN) || "";
 
   const rubric = readRubricFromSheet();
@@ -891,9 +949,10 @@ function buildClassReteachDigestTab() {
 
   const aggregate = aggregateClassResults(rubric, stagedRecords, 0.70);
   const props = PropertiesService.getUserProperties();
-  const runMode = props.getProperty(PROP_RUN_MODE) || "lite";
+  const effective = _readEffectiveAgentSettings(props);
+  const runMode = effective.runMode;
   const apiKey = props.getProperty(PROP_API_KEY) || "";
-  const agentUrl = props.getProperty(PROP_AGENT_URL) || "";
+  const agentUrl = effective.agentEndpointUrl;
   const agentToken = props.getProperty(PROP_AGENT_TOKEN) || "";
   const paidOk = props.getProperty(PROP_PAID_ATTESTATION) === "true";
 

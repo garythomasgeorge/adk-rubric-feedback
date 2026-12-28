@@ -18,6 +18,8 @@ flowchart LR
 
 | Method & Path | Auth | Purpose |
 | --- | --- | --- |
+| `GET /` & `GET /teacher` | Open | Built-in **Rubric Feedback Studio** web UI (when `ENABLE_ADK_WEB=false`, `/` opens the Teacher UI directly; `/teacher` always opens it). |
+| `GET /api/v1/samples` | Open | Returns Apache-2.0 synthetic rubrics, 15 sample submissions, and 1 prompt-injection safety check fixture. |
 | `GET /healthz` | Open | Container readiness probe, spec version, active model IDs, `auth_required`, and `draft_only_invariant: true`. |
 | `POST /api/v1/grade` | Optional Bearer (`AGENT_API_TOKEN`) | Runs Stage 1 Grader → Layer 1 deterministic verifier → selective Layer 2 Reviewer → max 1 revision. Returns camelCase draft JSON matching `sheets/apps_script/Code.gs`. |
 | `POST /api/v1/digest` | Optional Bearer (`AGENT_API_TOKEN`) | Accepts `anonymized_aggregate` or `staged_records`, strips any `answer_text`/`student_answer` fields recursively, and returns a validated `ClassDigest`. |
@@ -27,7 +29,33 @@ Final-grade writes (`set_assigned_grade`, `finalize_grade`) and student return r
 
 ---
 
-## Path 1 — Vertex AI + Cloud Run (Recommended for Schools)
+## Option 0 — One-Click Deploy ("Run on Google Cloud" Button)
+
+Click the button below to deploy directly into **your own Google Cloud project** (your billing account, your Vertex AI data boundary — never shared or third-party hosted):
+
+[![Run on Google Cloud](https://deploy.cloud.run/button.svg)](https://deploy.cloud.run/?git_repo=https://github.com/garythomasgeorge/adk-rubric-feedback)
+
+Powered by [`app.json`](../app.json), this opens Cloud Shell inside your account, enables Vertex AI / Cloud Run / Cloud Build, auto-generates `AGENT_API_TOKEN`, builds `Dockerfile`, and prints your live HTTPS URL. Opening that URL launches **Rubric Feedback Studio** immediately.
+
+---
+
+## Option 1 — One-Command Script (`scripts/deploy_gcp.sh`)
+
+If you prefer running one idempotent script from Cloud Shell or your terminal:
+
+```bash
+# Recommended: Vertex AI (zero-training data residency)
+PROJECT_ID="your-school-gcp-project" ./scripts/deploy_gcp.sh
+
+# Optional: Paid Gemini API key instead of Vertex AI
+AUTH_MODE=apikey PROJECT_ID="your-pilot-project" ./scripts/deploy_gcp.sh
+```
+
+The script enables APIs, creates a least-privilege `rubric-agent-sa` (`roles/aiplatform.user`), stores `AGENT_API_TOKEN` in Secret Manager, deploys Cloud Run (`--min-instances 0`), verifies `/healthz`, and prints both the **Teacher Web UI URL** and the **Sheets Agent Mode URL**.
+
+---
+
+## Reference: Manual `gcloud` Steps (Path 1 — Vertex AI + Cloud Run)
 
 Set your school project variables first:
 

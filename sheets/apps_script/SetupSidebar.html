@@ -290,6 +290,7 @@
     <div class="field hidden-section" id="agent-url-group">
       <label class="field-label" for="agent-url-input">ADK Agent HTTPS Endpoint URL</label>
       <span id="agent-url-hint" class="hint">Must begin with https:// — paste either your Cloud Run base URL or /api/v1/grade.</span>
+      <div id="district-url-badge" class="key-badge hidden-section">✓ Pre-configured by your school/district Sheet template</div>
       <input
         type="url"
         id="agent-url-input"
@@ -392,6 +393,7 @@
       const toggleKeyBtn = document.getElementById("toggle-key-btn");
       const agentGroup = document.getElementById("agent-url-group");
       const agentUrlInput = document.getElementById("agent-url-input");
+      const districtUrlBadge = document.getElementById("district-url-badge");
       const agentTokenInput = document.getElementById("agent-token-input");
       const savedTokenBadge = document.getElementById("saved-token-badge");
       const toggleTokenBtn = document.getElementById("toggle-token-btn");
@@ -501,6 +503,7 @@
         hasSavedToken = Boolean(cfg.hasAgentToken);
         savedKeyBadge.classList.toggle("hidden-section", !hasSavedKey);
         savedTokenBadge.classList.toggle("hidden-section", !hasSavedToken);
+        districtUrlBadge.classList.toggle("hidden-section", !cfg.inheritedFromDistrict);
         modeAgent.checked = cfg.runMode === "agent";
         modeLite.checked = !modeAgent.checked;
         const revId = "rev-" + (cfg.reviewerMode || "selective");

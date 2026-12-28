@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rubric Feedback Studio — Human-in-the-Loop Grading</title>
+  <meta name="description" content="Evidence-first short-answer rubric grading workspace powered by Google ADK with deterministic quote verification and code-enforced teacher approval.">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">R</div>
+        <div>
+          <h1 class="brand-title">Rubric Feedback Studio</h1>
+          <p class="brand-subtitle">Evidence-first drafts · Teacher approval enforced before export</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <span id="health-badge" class="meta-chip" aria-live="polite">Checking server…</span>
+        <span class="meta-chip invariant">DRAFT-ONLY · NEVER RETURNED</span>
+        <label class="inline-control" for="reviewer-mode-select">
+          <span>Reviewer:</span>
+          <select id="reviewer-mode-select" aria-label="Reviewer escalation policy">
+            <option value="selective">Selective (Default)</option>
+            <option value="off">Off (Layer 1 only)</option>
+            <option value="always">Always</option>
+          </select>
+        </label>
+        <button id="token-btn" type="button" class="btn btn-quiet">Access Token</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" aria-label="Workspace sections">
+    <div class="tablist" role="tablist" aria-label="Grading workspace tabs">
+      <button type="button" role="tab" id="tab-queue" aria-selected="true">
+        Review Queue <span id="queue-count" class="tab-count">0</span>
+      </button>
+      <button type="button" role="tab" id="tab-rubric" aria-selected="false">
+        Rubric
+      </button>
+      <button type="button" role="tab" id="tab-audit" aria-selected="false">
+        Audit Log <span id="audit-count" class="tab-count">0</span>
+      </button>
+      <button type="button" role="tab" id="tab-digest" aria-selected="false">
+        Class Re-teach Digest
+      </button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="workspace" tabindex="-1">
+    <div id="live-announcer" class="visually-hidden" aria-live="polite"></div>
+
+    <!-- Panel 1: Review Queue -->
+    <section id="panel-queue" role="tabpanel" aria-labelledby="tab-queue">
+      <div class="panel-body">
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <button id="load-sample-btn" type="button" class="btn">
+              Load Sample Class
+            </button>
+            <label class="btn file-btn" for="csv-import-input">
+              Import Forms / CSV
+              <input id="csv-import-input" type="file" accept=".csv,text/csv" class="visually-hidden">
+            </label>
+            <button id="add-answer-btn" type="button" class="btn">
+              Add Student Answer
+            </button>
+          </div>
+
+          <div class="toolbar-actions">
+            <button id="draft-all-btn" type="button" class="btn btn-primary" disabled>
+              Draft All Ungraded
+            </button>
+            <button id="export-approved-btn" type="button" class="btn" disabled>
+              Confirm &amp; Export Approved Drafts
+            </button>
+          </div>
+        </div>
+
+        <div class="status-strip">
+          <div>
+            Active rubric: <strong id="active-rubric-label">Photosynthesis &amp; Cellular Respiration Energy Flow</strong>
+            · Estimated spend: <strong id="session-cost-label">$0.0000</strong>
+          </div>
+          <div id="progress-wrap" class="progress-wrap" hidden>
+            <span id="progress-text">Drafting…</span>
+            <progress id="draft-progress" max="100" value="0">0%</progress>
+          </div>
+        </div>
+
+        <div id="queue-feedback" class="feedback-banner" hidden></div>
+
+        <div class="table-card">
+          <table class="data-table">
+            <caption>Evidence-first review queue: inspect student text, verbatim quotes, and comments before checking the suggested score.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Student &amp; Answer</th>
+                <th scope="col">Verbatim Evidence Quotes</th>
+                <th scope="col">Draft Comment (Editable)</th>
+                <th scope="col">Suggested Score</th>
+                <th scope="col">Teacher Final Score</th>
+                <th scope="col">Verification &amp; Flags</th>
+                <th scope="col">Approve</th>
+              </tr>
+            </thead>
+            <tbody id="queue-tbody">
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <h2>No submissions loaded yet</h2>
+                    <p>Load the built-in Grade 7 Photosynthesis class (includes one prompt-injection safety test) or upload a Google Forms CSV export to start drafting grounded feedback.</p>
+                    <button id="empty-load-sample-btn" type="button" class="btn btn-primary">Load Sample Class</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 2: Rubric -->
+    <section id="panel-rubric" role="tabpanel" aria-labelledby="tab-rubric" hidden>
+      <div class="panel-body">
+        <div class="section-card">
+          <div class="toolbar">
+            <h2 class="section-heading" style="margin: 0;">Active Rubric Specification</h2>
+            <label class="inline-control" for="rubric-preset-select">
+              <span>Built-in preset:</span>
+              <select id="rubric-preset-select"></select>
+            </label>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="rubric-title-input">Assignment Title</label>
+              <input id="rubric-title-input" type="text">
+            </div>
+            <div class="field">
+              <label for="rubric-grade-input">Grade Band</label>
+              <input id="rubric-grade-input" type="text">
+            </div>
+            <div class="field">
+              <label for="rubric-subject-input">Subject</label>
+              <input id="rubric-subject-input" type="text">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="rubric-prompt-input">Short-Answer Prompt</label>
+            <textarea id="rubric-prompt-input"></textarea>
+          </div>
+
+          <div style="margin-block-start: 0.75rem;">
+            <label class="inline-control" for="rubric-mechanics-checkbox">
+              <input id="rubric-mechanics-checkbox" type="checkbox">
+              <span>Grade spelling and writing mechanics (leave off to preserve ESL parity)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <h2 class="section-heading">Criteria &amp; Performance Levels</h2>
+          <div id="criteria-container" class="criterion-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 3: Audit Log -->
+    <section id="panel-audit" role="tabpanel" aria-labelledby="tab-audit" hidden>
+      <div class="panel-body">
+        <div class="kpi-strip">
+          <div class="kpi-card">
+            <div class="kpi-label">Approved Decisions</div>
+            <div id="kpi-decisions" class="kpi-value">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Teacher Acceptance Rate (|Δ|=0, edit≤3)</div>
+            <div id="kpi-acceptance" class="kpi-value">0.0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Mean Abs Score Override</div>
+            <div id="kpi-override" class="kpi-value">0.00</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Session API Cost (USD)</div>
+            <div id="kpi-cost" class="kpi-value">$0.0000</div>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table class="data-table">
+            <caption>Teacher approval audit trail recording score overrides, word-level edit distance, escalation status, and per-row API cost.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Timestamp (UTC)</th>
+                <th scope="col">Submission</th>
+                <th scope="col">AI Score</th>
+                <th scope="col">Teacher Final</th>
+                <th scope="col">Delta</th>
+                <th scope="col">Edit Distance (words)</th>
+                <th scope="col">Reviewer / Revised</th>
+                <th scope="col">Cost (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody">
+              <tr>
+                <td colspan="8">
+                  <div class="empty-state">
+                    <h2>No approved drafts recorded yet</h2>
+                    <p>Tick Approve on reviewed rows in the Review Queue and click Confirm &amp; Export Approved Drafts to populate the audit log.</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 4: Class Re-teach Digest -->
+    <section id="panel-digest" role="tabpanel" aria-labelledby="tab-digest" hidden>
+      <div class="panel-body">
+        <div class="toolbar">
+          <div>
+            <h2 class="section-heading" style="margin: 0;">Anonymized Class Re-teach Digest</h2>
+            <p class="field-hint" style="margin: 0.25rem 0 0;">Aggregated criterion gaps only — raw student answers and labels are never sent to the digest model.</p>
+          </div>
+          <button id="generate-digest-btn" type="button" class="btn btn-primary" disabled>
+            Generate AI Re-teach Digest
+          </button>
+        </div>
+
+        <div id="digest-feedback" class="feedback-banner" hidden></div>
+
+        <div id="digest-stats-card" class="section-card">
+          <h3 class="section-heading" style="font-size: 1.05rem;">Deterministic Class Proficiency Breakdown</h3>
+          <p id="digest-summary-line" class="field-hint">Draft at least one submission in the Review Queue to compute class statistics.</p>
+          <div id="digest-bars"></div>
+        </div>
+
+        <div id="digest-ai-card" class="section-card" hidden>
+          <h3 class="section-heading" style="font-size: 1.05rem;">Top Misconceptions &amp; Teaching Moves</h3>
+          <div id="digest-misconceptions"></div>
+          <h3 class="section-heading" style="font-size: 1.05rem; margin-block-start: 1.25rem;">5-Minute Re-teach Plan</h3>
+          <div id="digest-plan" class="reteach-plan"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>Runs inside your own Google Cloud project or local machine · Zero third-party student data hosting.</span>
+      <span>For final grades &amp; Classroom <code>draftGrade</code> sync, use the companion Google Sheets template · <a href="https://github.com/garythomasgeorge/adk-rubric-feedback" target="_blank" rel="noopener noreferrer">Apache-2.0 Source</a></span>
+    </div>
+  </footer>
+
+  <!-- Modal: Add Student Answer -->
+  <dialog id="add-answer-dialog" class="app-dialog" aria-labelledby="add-answer-title">
+    <h1 id="add-answer-title">Add Student Answer</h1>
+    <p>Add a single synthetic or pasted response directly into the Review Queue.</p>
+    <form id="add-answer-form" method="dialog">
+      <div class="field" style="margin-block-end: 0.85rem;">
+        <label for="new-student-label">Student Label</label>
+        <input id="new-student-label" type="text" required autocomplete="off" placeholder="e.g., Period 2 — Student A">
+      </div>
+      <div class="field">
+        <label for="new-answer-text">Student Response</label>
+        <textarea id="new-answer-text" required placeholder="Paste the student's short written answer…"></textarea>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" formnovalidate class="btn" autofocus>Cancel</button>
+        <button type="submit" value="add" class="btn btn-primary">Add to Queue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Confirm Approved Draft Export -->
+  <dialog id="confirm-export-dialog" class="app-dialog" aria-labelledby="confirm-export-title">
+    <h1 id="confirm-export-title">Confirm Approved Draft Export</h1>
+    <p id="confirm-export-body">Review and confirm before recording these teacher-approved drafts to the Audit Log and downloading the feedback CSV.</p>
+    <ul class="dialog-summary-list">
+      <li>Exports <strong>draft grades and feedback only</strong>.</li>
+      <li><strong>Never</strong> writes final assigned grades or returns work to students.</li>
+      <li>Captures word-level edit distance and score override delta in Audit Log.</li>
+    </ul>
+    <form method="dialog">
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="btn" autofocus>Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Confirm &amp; Download CSV</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Optional Bearer Access Token -->
+  <dialog id="token-dialog" class="app-dialog" aria-labelledby="token-dialog-title">
+    <h1 id="token-dialog-title">Server Access Token</h1>
+    <p>Stored strictly in this tab's <code>sessionStorage</code> (never written to cookies or local storage).</p>
+    <form id="token-form" method="dialog">
+      <div class="field">
+        <label for="bearer-token-input">Bearer Token (AGENT_API_TOKEN)</label>
+        <span id="token-hint" class="field-hint">Leave blank to clear the saved token if this server runs without authentication.</span>
+        <input id="bearer-token-input" type="password" autocomplete="off" aria-describedby="token-hint">
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" formnovalidate class="btn" autofocus>Cancel</button>
+        <button type="submit" value="save" class="btn btn-primary">Save Token</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

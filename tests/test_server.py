@@ -277,3 +277,36 @@ def test_digest_endpoint_strips_raw_text_and_validates_payload() -> None:
     assert res_staged.status_code == 200
     assert "RAW_STAGED_ANSWER" not in fake.calls[-1]["user_prompt"]
     assert res_staged.json()["digest"]["top_misconceptions"][0]["summary"]
+
+
+def test_teacher_web_ui_and_samples_endpoint() -> None:
+    rubric, sub = _load_sample_pair()
+    client = TestClient(
+        create_app(model_client=_FakeModelClient(rubric, sub), enable_adk_web=False, api_token="")
+    )
+
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert "text/html" in root_res.headers["content-type"]
+    assert "Rubric Feedback Studio" in root_res.text
+
+    teacher_res = client.get("/teacher")
+    assert teacher_res.status_code == 200
+    assert "Rubric Feedback Studio" in teacher_res.text
+
+    css_res = client.get("/static/styles.css")
+    assert css_res.status_code == 200
+    assert "overscroll-behavior: contain" in css_res.text
+
+    js_res = client.get("/static/app.js")
+    assert js_res.status_code == 200
+    # Strict XSS safety invariant: never write untrusted content via innerHTML.
+    assert "innerHTML" not in js_res.text
+
+    samples_res = client.get("/api/v1/samples")
+    assert samples_res.status_code == 200
+    samples = samples_res.json()
+    assert len(samples["rubrics"]) == 3
+    assert len(samples["submissions"]) == 15
+    assert samples["demo_injection"] is not None
+    assert samples["demo_injection"]["rubric_id"] == "sci7_photosynthesis"
