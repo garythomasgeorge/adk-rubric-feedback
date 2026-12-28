@@ -484,6 +484,43 @@ function formatMisconceptionRowText(item) {
   return summary || move;
 }
 
+/**
+ * Resolves effective RUN_MODE and AGENT_ENDPOINT_URL from per-user UserProperties,
+ * falling back to sheet-level DocumentProperties configured by a school/district IT admin.
+ * SECURITY: NEVER reads GEMINI_API_KEY or AGENT_API_TOKEN from DocumentProperties.
+ */
+function resolveEffectiveAgentSettings(userPropsObj, docPropsObj) {
+  const userProps = userPropsObj || {};
+  const docProps = docPropsObj || {};
+  const userUrl = String(userProps.AGENT_ENDPOINT_URL || "").trim();
+  const docUrl = String(docProps.AGENT_ENDPOINT_URL || "").trim();
+  const userMode = String(userProps.RUN_MODE || "").trim().toLowerCase();
+  const docMode = String(docProps.RUN_MODE || "").trim().toLowerCase();
+
+  let runMode = userMode;
+  let agentEndpointUrl = userUrl;
+  let inheritedFromDistrict = false;
+
+  if (!agentEndpointUrl && docUrl) {
+    agentEndpointUrl = docUrl;
+    if (!runMode && (docMode === "agent" || !docMode)) {
+      runMode = "agent";
+    }
+    if (runMode === "agent") {
+      inheritedFromDistrict = true;
+    }
+  }
+  if (!runMode) {
+    runMode = docMode === "agent" && docUrl ? "agent" : "lite";
+  }
+
+  return {
+    runMode: runMode === "agent" ? "agent" : "lite",
+    agentEndpointUrl: agentEndpointUrl,
+    inheritedFromDistrict: inheritedFromDistrict,
+  };
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     normalizeText,
@@ -496,5 +533,6 @@ if (typeof module !== "undefined" && module.exports) {
     validateDraftPushAllowed,
     findNextReviewQueueRow,
     formatMisconceptionRowText,
+    resolveEffectiveAgentSettings,
   };
 }

@@ -14,6 +14,15 @@ flowchart LR
     Gate -->|"Explicit Teacher Turn"| Push["draftGrade ONLY (Never Returned)"]
 ```
 
+## Quick Install (Zero Local CLI)
+
+Pick the path that fits your school or team — **all data and billing stay strictly inside your own Google Cloud / Google account**:
+
+- **School IT / Developers with Google Cloud (1 click → live Teacher Web App at `/`):**  
+  [![Run on Google Cloud](https://deploy.cloud.run/button.svg)](https://deploy.cloud.run/?git_repo=https://github.com/garythomasgeorge/adk-rubric-feedback)  
+  Deploys directly into **your** GCP project via [`app.json`](app.json) (or run `./scripts/deploy_gcp.sh`). Visiting the deployed URL opens **Rubric Feedback Studio** — load a sample class or upload a Google Forms CSV with zero Sheets or Apps Script setup.
+- **Teachers with Google Classroom / Workspace (2 clicks):** Use your school's pre-configured **"Make a copy"** Google Sheet template (no Apps Script edits, no CLI) — see [`sheets/README.md`](sheets/README.md) for the IT one-time setup and internal-only Add-on rollout on free Education Fundamentals.
+
 ## Product & Architecture Documentation
 
 - **[Product Requirements Document (`docs/PRD.md`)](docs/PRD.md):** Problem framing, late-2026 market comparison (Gemini in Classroom vs. third-party SaaS vs. open-source pilot harness), teacher sequence diagram, anti-automation-bias UX, and GTM roadmap.
@@ -123,8 +132,10 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 
 ```text
 .
+├── app.json                        # One-click "Run on Google Cloud" button manifest
 ├── Dockerfile                      # Production non-root Cloud Run image (app.server:fastapi_app)
 ├── .dockerignore                   # Excludes secrets, local eval data, sheets/, and tests/
+├── scripts/deploy_gcp.sh           # Idempotent 1-command Cloud Run + Vertex AI / API-key deploy
 ├── shared/rubric_spec.json         # Single source of truth (prompts, schemas, pricing, invariants)
 ├── app/                            # Standalone ADK 2.x Python reference package
 │   ├── __init__.py                 # Calls load_dotenv() before importing agent
@@ -135,7 +146,8 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 │   ├── class_digest.py             # Edit-distance telemetry & anonymized class aggregation
 │   ├── tools.py                    # 6 draft-only tools (zero final-grade or return tools)
 │   ├── service.py                  # Decoupled Vertex AI / Gemini API structured grading & digest service
-│   ├── server.py                   # Cloud Run FastAPI entrypoint (/healthz, /api/v1/grade, /api/v1/digest)
+│   ├── server.py                   # Cloud Run FastAPI entrypoint (/, /teacher, /healthz, /api/v1/*)
+│   ├── static/                     # Built-in Rubric Feedback Studio web UI (zero-build vanilla HTML/CSS/JS)
 │   └── agent.py                    # Single-turn specialists, root_agent, and App("app")
 ├── evals/                          # Milestone 2 metrics, 5-point runner, spot-check CLI, ADK evalset
 │   ├── metrics.py                  # QWK, ESL parity, verbosity, pass^k, calibration, launch gates

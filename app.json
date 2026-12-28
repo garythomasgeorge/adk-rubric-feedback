@@ -1,0 +1,48 @@
+{
+  "name": "rubric-feedback-agent",
+  "env": {
+    "GOOGLE_GENAI_USE_VERTEXAI": {
+      "description": "Set to true to use Vertex AI in your school GCP project (recommended for zero-retention data residency).",
+      "value": "true",
+      "required": true,
+      "order": 1
+    },
+    "GOOGLE_CLOUD_LOCATION": {
+      "description": "Vertex AI region (e.g., us-central1).",
+      "value": "us-central1",
+      "required": true,
+      "order": 2
+    },
+    "REVIEWER_MODE": {
+      "description": "Second-opinion reviewer routing policy: selective, off, or always.",
+      "value": "selective",
+      "required": true,
+      "order": 3
+    },
+    "GEMINI_API_KEY": {
+      "description": "Optional paid Gemini API key (leave blank when using Vertex AI). Never use the free tier with student work.",
+      "required": false,
+      "order": 4
+    },
+    "AGENT_API_TOKEN": {
+      "description": "Auto-generated Bearer token protecting /api/v1/grade and /api/v1/digest.",
+      "generator": "secret",
+      "required": true,
+      "order": 5
+    }
+  },
+  "options": {
+    "allow-unauthenticated": true,
+    "memory": "1Gi",
+    "cpu": "1",
+    "concurrency": 20,
+    "max-instances": 5
+  },
+  "hooks": {
+    "precreate": {
+      "commands": [
+        "gcloud services enable aiplatform.googleapis.com run.googleapis.com cloudbuild.googleapis.com --quiet"
+      ]
+    }
+  }
+}

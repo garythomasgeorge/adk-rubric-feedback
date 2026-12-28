@@ -433,4 +433,41 @@ test("formatMisconceptionRowText supports summary + teaching_move and legacy mis
   assert.equal(gs.formatMisconceptionRowText(null), "");
 });
 
+test("resolveEffectiveAgentSettings inherits district URL without ever reading secrets from docProps", () => {
+  // Empty userProps inherits district Agent Mode URL.
+  const inherited = gs.resolveEffectiveAgentSettings(
+    {},
+    {
+      RUN_MODE: "agent",
+      AGENT_ENDPOINT_URL: "https://district.run.app",
+      GEMINI_API_KEY: "MUST_NEVER_BE_READ",
+      AGENT_API_TOKEN: "MUST_NEVER_BE_READ",
+    }
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(inherited)), {
+    runMode: "agent",
+    agentEndpointUrl: "https://district.run.app",
+    inheritedFromDistrict: true,
+  });
+
+  // Explicit user override takes precedence over district defaults.
+  const overridden = gs.resolveEffectiveAgentSettings(
+    { RUN_MODE: "lite", AGENT_ENDPOINT_URL: "https://teacher-custom.run.app" },
+    { RUN_MODE: "agent", AGENT_ENDPOINT_URL: "https://district.run.app" }
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(overridden)), {
+    runMode: "lite",
+    agentEndpointUrl: "https://teacher-custom.run.app",
+    inheritedFromDistrict: false,
+  });
+
+  // Neither set defaults cleanly to Lite Mode.
+  const empty = gs.resolveEffectiveAgentSettings({}, {});
+  assert.deepEqual(JSON.parse(JSON.stringify(empty)), {
+    runMode: "lite",
+    agentEndpointUrl: "",
+    inheritedFromDistrict: false,
+  });
+});
+
 

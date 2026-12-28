@@ -17,9 +17,23 @@ flowchart LR
 
 ---
 
-## 3-Step Install Guide
+## For Teachers: 2-Click Install (Zero Code, Zero CLI)
 
-### Option A — Copy-Paste into Any Blank Google Sheet (No CLI Required)
+Teachers should **never** copy-paste Apps Script files or run `clasp`. Use your school's (or published) **"Make a copy"** Google Sheet link:
+
+1. Click **"Make a copy"** — Google duplicates the Sheet *and* all bound Apps Script files automatically.
+2. Click **Rubric Feedback → 1. Setup & API Key (Sidebar)**, confirm the paid-tier / Vertex AI attestation, and click **Save Settings** (if your school IT pre-configured a shared Cloud Run URL, it is inherited automatically).
+
+## For School IT Admins: Roll Out Once for the Whole District
+
+1. **Zero-key Sheet template (works today):** Copy the master Sheet once, deploy Cloud Run with 1 click via [`docs/DEPLOY_CLOUD_RUN.md`](../docs/DEPLOY_CLOUD_RUN.md), and click **Rubric Feedback → District IT Setup (Optional) → Set Shared Cloud Run URL for This Sheet**. Share your copy as a template — every teacher inherits `AGENT_ENDPOINT_URL` and `RUN_MODE=agent` automatically from `DocumentProperties` (API keys and Bearer tokens are **never** stored in `DocumentProperties`).
+2. **Internal-Only Google Sheets Editor Add-on (no paid Education Plus needed):** Unlike a *Classroom Add-on* (which requires Education Plus and Marketplace review), publishing this bound Apps Script as an **internal domain-only Sheets Editor Add-on** works on free **Google Workspace for Education Fundamentals**, skips external Google OAuth verification, and lets Workspace Admins silently install it across teacher OUs with no "Unverified App" prompt.
+
+---
+
+## For Template Authors & Developers: Build the Master Sheet Once
+
+### Option A — Copy-Paste into a Blank Google Sheet (No CLI Required)
 
 1. **Create a Sheet & open Apps Script:** Create a new Google Sheet, then click **Extensions → Apps Script**.
 2. **Add the files from `sheets/apps_script/`:**
@@ -27,7 +41,7 @@ flowchart LR
    - Add script files matching exact names: `Spec.gs`, `Verifier.gs`, `GeminiClient.gs`, `ClassroomService.gs`, `Code.gs`.
    - Add HTML file named `SetupSidebar` (exact case) with [`apps_script/SetupSidebar.html`](apps_script/SetupSidebar.html).
    - Save, reload the Google Sheet, and authorize the Google permission screen once.
-3. **Configure your paid Gemini API key:** Open **Rubric Feedback → 1. Setup & API Key (Sidebar)**, paste your **paid** Gemini API key (stored in `PropertiesService.getUserProperties()`, *never* in sheet cells), check the paid-tier privacy attestation, and click **Save Settings**.
+3. **Configure your paid Gemini API key (or District Cloud Run URL):** Open **Rubric Feedback → 1. Setup & API Key (Sidebar)**, paste your **paid** Gemini API key (stored in `PropertiesService.getUserProperties()`, *never* in sheet cells), check the paid-tier privacy attestation, and click **Save Settings**.
 
 ### Option B — Deploy via `clasp` (For Developers / District Coaches)
 
