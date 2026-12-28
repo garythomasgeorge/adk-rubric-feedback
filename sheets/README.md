@@ -61,7 +61,7 @@ clasp push
 1. Click **Rubric Feedback → 2. Initialize / Reset Sheet Tabs** (creates `Setup_Guide`, `Rubric`, `Review_Queue`, `Audit_Log`, and `Class_Reteach_Digest`).
 2. Either:
    - Click **Rubric Feedback → Load Built-in Sample (Grade 7 Photosynthesis)**, **or**
-   - Import [`sample_forms_export.csv`](sample_forms_export.csv) via **File → Import → Insert new sheet(s)** and run **Rubric Feedback → Import from Forms / CSV Tab...**.
+   - Import [`sample_forms_export.csv`](sample_forms_export.csv) (or any fixture in `sheets/samples/`: [`history_industrial_rev.csv`](samples/history_industrial_rev.csv), [`ela_water_cer.csv`](samples/ela_water_cer.csv), or [`photosynthesis_esl_and_safety.csv`](samples/photosynthesis_esl_and_safety.csv)) via **File → Import → Insert new sheet(s)** and run **Rubric Feedback → Import from Forms / CSV Tab...** (or upload directly in the Cloud Run Teacher Web UI via **Import Forms / CSV**).
 3. Click **Rubric Feedback → 3. Draft Feedback for Ungraded Rows**.
 4. Review each row **left to right** (anti-automation-bias order):
    - `Student_Answer` (Col C) → `Verbatim_Evidence_Quotes` (Col D) → `Draft_Comment` (Col E) → `Suggested_Draft_Score` (Col F) → `Confidence_and_Flags` (Col H).
