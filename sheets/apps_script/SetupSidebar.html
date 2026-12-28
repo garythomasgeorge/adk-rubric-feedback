@@ -289,7 +289,7 @@
 
     <div class="field hidden-section" id="agent-url-group">
       <label class="field-label" for="agent-url-input">ADK Agent HTTPS Endpoint URL</label>
-      <span id="agent-url-hint" class="hint">Must begin with https:// (for example, your Cloud Run URL).</span>
+      <span id="agent-url-hint" class="hint">Must begin with https:// — paste either your Cloud Run base URL or /api/v1/grade.</span>
       <input
         type="url"
         id="agent-url-input"
@@ -305,6 +305,31 @@
       >
       <div id="agent-url-error" class="error-msg">
         <span role="img" aria-label="Error">❌</span> Enter a valid URL starting with https://.
+      </div>
+      <label class="field-label" for="agent-token-input" style="margin-block-start: 0.75rem;">Agent Bearer Token (Optional)</label>
+      <span id="agent-token-hint" class="hint">Required only if AGENT_API_TOKEN is set on your Cloud Run service. Leave blank to keep an already saved token.</span>
+      <div id="saved-token-badge" class="key-badge hidden-section">✓ Bearer token already saved in UserProperties</div>
+      <div class="secret-row">
+        <input
+          type="password"
+          id="agent-token-input"
+          name="agentApiToken"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          aria-describedby="agent-token-hint"
+        >
+        <button
+          id="toggle-token-btn"
+          type="button"
+          class="secondary"
+          aria-pressed="false"
+          aria-label="Show bearer token"
+          aria-describedby="toggle-token-warning"
+        >Show</button>
+        <span id="toggle-token-warning" class="visually-hidden">Warning: displays your Agent Bearer token on screen.</span>
       </div>
     </div>
 
@@ -367,6 +392,9 @@
       const toggleKeyBtn = document.getElementById("toggle-key-btn");
       const agentGroup = document.getElementById("agent-url-group");
       const agentUrlInput = document.getElementById("agent-url-input");
+      const agentTokenInput = document.getElementById("agent-token-input");
+      const savedTokenBadge = document.getElementById("saved-token-badge");
+      const toggleTokenBtn = document.getElementById("toggle-token-btn");
       const paidCheckbox = document.getElementById("paid-attestation");
       const driveCommentCheckbox = document.getElementById("post-drive-comment");
       const saveBtn = document.getElementById("save-btn");
@@ -375,6 +403,7 @@
       const specMeta = document.getElementById("spec-meta");
 
       let hasSavedKey = false;
+      let hasSavedToken = false;
 
       // Single polite live region for blur/change validation announcements.
       const announcer = document.createElement("div");
@@ -469,7 +498,9 @@
       function applyConfig(cfg) {
         if (!cfg) return;
         hasSavedKey = Boolean(cfg.hasApiKey);
+        hasSavedToken = Boolean(cfg.hasAgentToken);
         savedKeyBadge.classList.toggle("hidden-section", !hasSavedKey);
+        savedTokenBadge.classList.toggle("hidden-section", !hasSavedToken);
         modeAgent.checked = cfg.runMode === "agent";
         modeLite.checked = !modeAgent.checked;
         const revId = "rev-" + (cfg.reviewerMode || "selective");
@@ -491,6 +522,14 @@
         toggleKeyBtn.setAttribute("aria-pressed", showing ? "false" : "true");
         toggleKeyBtn.setAttribute("aria-label", showing ? "Show API key" : "Hide API key");
         toggleKeyBtn.textContent = showing ? "Show" : "Hide";
+      });
+
+      toggleTokenBtn.addEventListener("click", function () {
+        const showing = agentTokenInput.type === "text";
+        agentTokenInput.type = showing ? "password" : "text";
+        toggleTokenBtn.setAttribute("aria-pressed", showing ? "false" : "true");
+        toggleTokenBtn.setAttribute("aria-label", showing ? "Show bearer token" : "Hide bearer token");
+        toggleTokenBtn.textContent = showing ? "Show" : "Hide";
       });
 
       modeLite.addEventListener("change", updateModeVisibility);
@@ -539,6 +578,7 @@
           runMode: modeAgent.checked ? "agent" : "lite",
           apiKey: apiKeyInput.value.trim(),
           agentEndpointUrl: agentUrlInput.value.trim(),
+          agentApiToken: agentTokenInput.value.trim(),
           reviewerMode: selectedRev ? selectedRev.value : "selective",
           paidTierAttested: paidCheckbox.checked,
           postDriveComment: driveCommentCheckbox.checked,
@@ -552,6 +592,7 @@
               saveBtn.disabled = false;
               saveBtn.textContent = "Save Settings";
               apiKeyInput.value = "";
+              agentTokenInput.value = "";
               applyConfig(res.config);
               showStatus(res.message || "Settings saved.", false);
             })
@@ -575,12 +616,13 @@
             .withSuccessHandler(function (res) {
               clearKeyBtn.disabled = false;
               apiKeyInput.value = "";
+              agentTokenInput.value = "";
               applyConfig(res.config);
-              showStatus(res.message || "Stored key cleared.", false);
+              showStatus(res.message || "Stored credentials cleared.", false);
             })
             .withFailureHandler(function (err) {
               clearKeyBtn.disabled = false;
-              showStatus(err.message || "Failed to clear key.", true);
+              showStatus(err.message || "Failed to clear credentials.", true);
             })
             .clearStoredApiKey();
         }

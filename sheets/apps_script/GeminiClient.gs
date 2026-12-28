@@ -299,21 +299,40 @@ function gradeSubmissionLiteMode(apiKey, rubric, submission, options, fetchFn, s
   };
 }
 
-function gradeSubmissionAgentMode(endpointUrl, bearerToken, rubric, submission, fetchFn) {
-  const cleanUrl = String(endpointUrl || "").trim();
+function resolveAgentEndpointUrl(baseOrFullUrl, routePath) {
+  const cleanUrl = String(baseOrFullUrl || "").trim().replace(/\/+$/, "");
   if (cleanUrl.indexOf("https://") !== 0) {
     throw new Error("Agent Mode endpoint URL must start with https://");
   }
-  const doFetch = fetchFn || UrlFetchApp.fetch;
+  const normalizedRoute = routePath.indexOf("/") === 0 ? routePath : "/" + routePath;
+  const baseUrl = cleanUrl.replace(/\/api\/v1\/(?:grade|digest)$/, "");
+  return baseUrl + normalizedRoute;
+}
+
+function gradeSubmissionAgentMode(endpointUrl, bearerToken, rubric, submission, options, fetchFn) {
+  let opts = options;
+  let doFetch = fetchFn;
+  if (typeof options === "function") {
+    doFetch = options;
+    opts = {};
+  }
+  opts = opts || {};
+  doFetch = doFetch || UrlFetchApp.fetch;
+
+  const targetUrl = resolveAgentEndpointUrl(endpointUrl, "/api/v1/grade");
   const headers = { "Content-Type": "application/json" };
   if (bearerToken && String(bearerToken).trim()) {
     headers.Authorization = "Bearer " + String(bearerToken).trim();
   }
-  const response = doFetch(cleanUrl, {
+  const bodyObj = { rubric: rubric, submission: submission };
+  if (opts.reviewerMode) {
+    bodyObj.reviewer_mode = opts.reviewerMode;
+  }
+  const response = doFetch(targetUrl, {
     method: "post",
     contentType: "application/json",
     headers: headers,
-    payload: JSON.stringify({ rubric: rubric, submission: submission }),
+    payload: JSON.stringify(bodyObj),
     muteHttpExceptions: true,
   });
   const statusCode = response.getResponseCode();
@@ -322,6 +341,41 @@ function gradeSubmissionAgentMode(endpointUrl, bearerToken, rubric, submission, 
     throw new Error("Agent Mode endpoint error HTTP " + statusCode + ": " + bodyText.slice(0, 300));
   }
   return JSON.parse(bodyText);
+}
+
+function generateClassReteachDigestAgentMode(
+  endpointUrl,
+  bearerToken,
+  rubric,
+  anonymizedAggregate,
+  fetchFn
+) {
+  const targetUrl = resolveAgentEndpointUrl(endpointUrl, "/api/v1/digest");
+  const doFetch = fetchFn || UrlFetchApp.fetch;
+  const headers = { "Content-Type": "application/json" };
+  if (bearerToken && String(bearerToken).trim()) {
+    headers.Authorization = "Bearer " + String(bearerToken).trim();
+  }
+  const response = doFetch(targetUrl, {
+    method: "post",
+    contentType: "application/json",
+    headers: headers,
+    payload: JSON.stringify({
+      rubric: rubric,
+      anonymized_aggregate: anonymizedAggregate,
+    }),
+    muteHttpExceptions: true,
+  });
+  const statusCode = response.getResponseCode();
+  const bodyText = response.getContentText();
+  if (statusCode < 200 || statusCode >= 300) {
+    throw new Error("Agent Mode digest error HTTP " + statusCode + ": " + bodyText.slice(0, 300));
+  }
+  const parsed = JSON.parse(bodyText);
+  return {
+    digest: parsed.digest,
+    costUsd: Number(parsed.costUsd || 0),
+  };
 }
 
 function generateClassReteachDigest(apiKey, rubric, anonymizedAggregate, modelId, fetchFn, sleepFn) {
@@ -371,8 +425,10 @@ if (typeof module !== "undefined" && module.exports) {
     buildReviewerUserPrompt,
     buildRevisionUserPrompt,
     callGeminiStructured,
+    resolveAgentEndpointUrl,
     gradeSubmissionLiteMode,
     gradeSubmissionAgentMode,
+    generateClassReteachDigestAgentMode,
     generateClassReteachDigest,
   };
 }

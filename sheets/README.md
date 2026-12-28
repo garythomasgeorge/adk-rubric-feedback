@@ -86,6 +86,19 @@ You can test the full Classroom `draftGrade` loop on a free personal Google acco
 
 ---
 
+## Connecting Agent Mode (Optional Cloud Run Server)
+
+For school districts that prefer server-side ADK orchestration and Vertex AI zero-retention data residency:
+
+1. Deploy `Dockerfile` (`app/server.py`) to your school's Cloud Run project using [`docs/DEPLOY_CLOUD_RUN.md`](../docs/DEPLOY_CLOUD_RUN.md).
+2. In **Rubric Feedback → 1. Setup & API Key (Sidebar)**, select **Agent Mode — School Cloud Run ADK endpoint**.
+3. Paste your Cloud Run base URL (or `/api/v1/grade` — both `/api/v1/grade` and `/api/v1/digest` are resolved automatically).
+4. Optionally paste `AGENT_API_TOKEN` into **Agent Bearer Token (Optional)** (stored strictly in your personal `UserProperties`, never in cells).
+
+See [`docs/DEMO_GUIDE.md`](../docs/DEMO_GUIDE.md) for the 2-minute walkthrough script and template publishing checklist.
+
+---
+
 ## Keeping Python & Apps Script Specs in Sync + Running Offline Tests
 
 Never edit `sheets/apps_script/Spec.gs` manually. After modifying [`shared/rubric_spec.json`](../shared/rubric_spec.json) or [`benchmarks/synthetic_rubrics.json`](../benchmarks/synthetic_rubrics.json), regenerate and test locally:

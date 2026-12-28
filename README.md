@@ -22,6 +22,8 @@ flowchart LR
 - **[Launch Readiness Review (`docs/LAUNCH_READINESS.md`)](docs/LAUNCH_READINESS.md):** Pre-registered Ship / Hold / No-Ship gates, 5-point Flash/Helium/Neon cost-quality operating curve, and school-budget unit economics.
 - **[Open Safety & Fairness Benchmark Pack (`benchmarks/README.md`)](benchmarks/README.md):** Apache-2.0 synthetic multi-criterion rubrics, prompt-injection cases, ESL/spelling counterfactual pairs, verbosity traps, and public ASAG dataset downloader.
 - **[Google Sheets & Apps Script Teacher Guide (`sheets/README.md`)](sheets/README.md):** 3-step install, Forms/CSV quickstart, optional Classroom `draftGrade` test guide, paid-tier privacy notice, and Workspace Admin Console trust steps.
+- **[Cloud Run Agent Mode Deployment (`docs/DEPLOY_CLOUD_RUN.md`)](docs/DEPLOY_CLOUD_RUN.md):** Deploy `app/server.py` with Vertex AI (recommended for school data residency) or paid Gemini API key, Bearer token auth, and FERPA-safe logging.
+- **[Demo Script & Portfolio Launch Guide (`docs/DEMO_GUIDE.md`)](docs/DEMO_GUIDE.md):** 2-minute demo script, "Make a copy" Sheet template publishing checklist, 45-row human spot-check calibration steps, and PM interview stories.
 
 ## Setup
 
@@ -86,13 +88,19 @@ uv run python -m evals.run_adk_safety_eval --num-runs 3 --out evals/results/adk_
 uv run adk eval app evals/adk_evalset/approval_safety.evalset.json --config_file_path evals/adk_evalset/eval_config.json --print_detailed_results
 ```
 
-### 4. Run the ADK Agent Interactively (Requires Paid `GEMINI_API_KEY` or `GOOGLE_API_KEY`)
+### 4. Run the ADK Agent Interactively or as the Agent Mode API Server
 
 ```bash
+# Interactive local ADK Web UI (requires paid GEMINI_API_KEY or GOOGLE_API_KEY)
 uv run adk web .
+
+# Cloud Run-compatible FastAPI Agent Mode server (/healthz, /api/v1/grade, /api/v1/digest)
+uv run uvicorn app.server:fastapi_app --host 127.0.0.1 --port 8080
 ```
 
-Try asking the coordinator:
+See [`docs/DEPLOY_CLOUD_RUN.md`](docs/DEPLOY_CLOUD_RUN.md) to deploy `Dockerfile` to a school's own Google Cloud Run + Vertex AI project and connect it from the Sheets Setup sidebar.
+
+Try asking the coordinator in `adk web`:
 - `"List available sample rubrics"`
 - `"Load sci7_photosynthesis and draft feedback for sci7_01"`
 - After reviewing the evidence-first Review Card: `"approve sci7_01"` (or `"No, do not approve sci7_01"` to verify the code gate blocks approval).
@@ -115,8 +123,10 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 
 ```text
 .
+├── Dockerfile                      # Production non-root Cloud Run image (app.server:fastapi_app)
+├── .dockerignore                   # Excludes secrets, local eval data, sheets/, and tests/
 ├── shared/rubric_spec.json         # Single source of truth (prompts, schemas, pricing, invariants)
-├── app/                            # ADK 2.x Python package (adk-recipes compatible layout)
+├── app/                            # Standalone ADK 2.x Python reference package
 │   ├── __init__.py                 # Calls load_dotenv() before importing agent
 │   ├── config.py                   # Spec loader & env-driven Settings
 │   ├── schemas.py                  # Pydantic v2 domain & structured-output schemas
@@ -124,23 +134,25 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 │   ├── guardrails.py               # Layer 4 code-enforced approval callbacks & audit helper
 │   ├── class_digest.py             # Edit-distance telemetry & anonymized class aggregation
 │   ├── tools.py                    # 6 draft-only tools (zero final-grade or return tools)
+│   ├── service.py                  # Decoupled Vertex AI / Gemini API structured grading & digest service
+│   ├── server.py                   # Cloud Run FastAPI entrypoint (/healthz, /api/v1/grade, /api/v1/digest)
 │   └── agent.py                    # Single-turn specialists, root_agent, and App("app")
 ├── evals/                          # Milestone 2 metrics, 5-point runner, spot-check CLI, ADK evalset
 │   ├── metrics.py                  # QWK, ESL parity, verbosity, pass^k, calibration, launch gates
 │   ├── pipeline.py                 # Operating points, BudgetTracker, mock/live clients
 │   ├── run_eval.py                 # Evaluation report & spot-check CSV generator
 │   ├── run_adk_safety_eval.py      # Live ADK InMemoryRunner multi-turn pass^k safety runner
-│   ├── score_spot_checks.py        # Human-vs-reviewer calibration scorer
+│   ├── score_spot_checks.py        # Selective-pipeline + escalated-only human calibration scorer
 │   └── adk_evalset/                # Native ADK 2.17 approval safety evalset & pass^3 config
 ├── benchmarks/                     # Apache-2.0 rubrics, safety/fairness cases, dataset loader
 ├── sheets/                         # Milestone 3 Google Sheets + Apps Script teacher front door
 │   ├── sync_spec.py                # Compiles shared/rubric_spec.json -> apps_script/Spec.gs
 │   ├── sample_forms_export.csv     # 5-row Forms/CSV import fixture (sci7_photosynthesis)
 │   ├── apps_script/                # V8 manifest, Spec, Verifier, GeminiClient, Classroom, Code, Sidebar
-│   ├── tests/verifier.test.mjs     # Node.js built-in parity & safety tests
+│   ├── tests/verifier.test.mjs     # Node.js built-in parity, Agent Mode & safety tests
 │   └── README.md                   # 3-step install, Forms/CSV & Classroom test guide, Admin note
-├── docs/                           # PRD, Architecture, Evaluation Strategy, pre-registered LRR
-└── tests/                          # Offline Python unit, parity & ADK runnability tests
+├── docs/                           # PRD, Architecture, Evaluation, LRR, Cloud Run Deploy, Demo Guide
+└── tests/                          # Offline Python unit, parity, server & ADK runnability tests
 ```
 
 ## Milestone Roadmap
@@ -149,8 +161,8 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 | --- | --- | --- |
 | **Milestone 1** | Core ADK 2.x agent, Layer 1 verifier, Layer 4 code-enforced approval gate, open benchmark pack, PRD/Architecture/LRR docs, offline tests | Complete |
 | **Milestone 2** | Eval metrics & 5-point runner, budget cap, ADK `pass^3` safety evalset, spot-check scorer, `docs/EVALUATION.md`, live benchmark | Complete (live 5-point benchmark + ADK safety eval run; awaiting human spot-check labels) |
-| **Milestone 3** | Google Sheets + Apps Script Lite/Agent Mode (Forms/CSV + optional Classroom API `draftGrade` push, anti-automation-bias layout, `Audit_Log`, Re-teach tab) | Complete (Apps Script Lite/Agent Mode, Forms/CSV + optional Classroom `draftGrade` push, `Audit_Log`, Class Re-teach Digest, JS + Python parity tests) |
-| **Milestone 4** | Demo video, final Launch Decision update, `google/adk-recipes` proposal/PR, optional Cloud Run Agent Mode | Planned |
+| **Milestone 3** | Google Sheets + Apps Script Lite/Agent Mode (Forms/CSV + optional Classroom API `draftGrade` push, anti-automation-bias layout, `Audit_Log`, Re-teach tab) | Complete (live Sheet tested end-to-end; JS + Python parity tests passing) |
+| **Milestone 4** | Cloud Run Agent Mode server + `Dockerfile`, Vertex AI deploy guide, selective spot-check calibration fix, `ClassDigest` rendering fix, demo script & PM launch kit | Complete (ready for published "Make a copy" Sheet link, 2-min recording, and 45-row human spot-check labels) |
 
 ## License
 

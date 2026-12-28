@@ -18,6 +18,7 @@ const PROP_API_KEY = "GEMINI_API_KEY";
 const PROP_RUN_MODE = "RUN_MODE";
 const PROP_REVIEWER_MODE = "REVIEWER_MODE";
 const PROP_AGENT_URL = "AGENT_ENDPOINT_URL";
+const PROP_AGENT_TOKEN = "AGENT_API_TOKEN";
 const PROP_PAID_ATTESTATION = "PAID_TIER_ATTESTED";
 const PROP_POST_DRIVE_COMMENT = "POST_DRIVE_COMMENT";
 
@@ -70,13 +71,15 @@ function showSetupSidebar() {
 
 /**
  * Returns non-secret configuration for the setup sidebar.
- * NEVER returns the raw API key to client-side HTML.
+ * NEVER returns raw API keys or Bearer tokens to client-side HTML.
  */
 function getSidebarConfig() {
   const props = PropertiesService.getUserProperties();
   const rawKey = props.getProperty(PROP_API_KEY) || "";
+  const rawToken = props.getProperty(PROP_AGENT_TOKEN) || "";
   return {
     hasApiKey: rawKey.trim().length > 0,
+    hasAgentToken: rawToken.trim().length > 0,
     runMode: props.getProperty(PROP_RUN_MODE) || "lite",
     reviewerMode: props.getProperty(PROP_REVIEWER_MODE) || "selective",
     agentEndpointUrl: props.getProperty(PROP_AGENT_URL) || "",
@@ -97,6 +100,7 @@ function saveSidebarConfig(payload) {
     ? payload.reviewerMode
     : "selective";
   const agentUrl = String(payload.agentEndpointUrl || "").trim();
+  const agentToken = String(payload.agentApiToken || "").trim();
   const apiKey = String(payload.apiKey || "").trim();
   const paidAttested = payload.paidTierAttested === true;
   const postDriveComment = payload.postDriveComment === true;
@@ -124,19 +128,24 @@ function saveSidebarConfig(payload) {
   if (apiKey) {
     props.setProperty(PROP_API_KEY, apiKey);
   }
+  if (agentToken) {
+    props.setProperty(PROP_AGENT_TOKEN, agentToken);
+  }
 
   return {
     ok: true,
-    message: "Saved settings securely to UserProperties (no key stored in the sheet).",
+    message: "Saved settings securely to UserProperties (no credentials stored in the sheet).",
     config: getSidebarConfig(),
   };
 }
 
 function clearStoredApiKey() {
-  PropertiesService.getUserProperties().deleteProperty(PROP_API_KEY);
+  const props = PropertiesService.getUserProperties();
+  props.deleteProperty(PROP_API_KEY);
+  props.deleteProperty(PROP_AGENT_TOKEN);
   return {
     ok: true,
-    message: "Cleared stored Gemini API key from UserProperties.",
+    message: "Cleared stored Gemini API key and Agent Bearer token from UserProperties.",
     config: getSidebarConfig(),
   };
 }
@@ -200,6 +209,11 @@ function initializeTemplateTabs() {
   // 3. Review_Queue
   const reviewSheet = _getOrCreateSheet(ss, TAB_REVIEW);
   reviewSheet.clear();
+  if (reviewSheet.getMaxRows() > 1) {
+    reviewSheet
+      .getRange(2, 1, reviewSheet.getMaxRows() - 1, reviewSheet.getMaxColumns())
+      .clearDataValidations();
+  }
   reviewSheet.getRange(1, 1, 1, REVIEW_QUEUE_COLUMNS.length).setValues([REVIEW_QUEUE_COLUMNS]);
   reviewSheet
     .getRange(1, 1, 1, REVIEW_QUEUE_COLUMNS.length)
@@ -209,11 +223,8 @@ function initializeTemplateTabs() {
     .setWrap(true);
   reviewSheet.setFrozenRows(1);
 
-  const approveCol = _colIndexByName("Approve") + 1;
   const statusCol = _colIndexByName("Status") + 1;
   const flagsCol = _colIndexByName("Confidence_and_Flags") + 1;
-  const checkboxRule = SpreadsheetApp.newDataValidation().requireCheckbox().build();
-  reviewSheet.getRange(2, approveCol, 200, 1).setDataValidation(checkboxRule).setValue(false);
 
   reviewSheet.setColumnWidth(_colIndexByName("Student_Answer") + 1, 280);
   reviewSheet.setColumnWidth(_colIndexByName("Verbatim_Evidence_Quotes") + 1, 260);
@@ -397,7 +408,9 @@ function _appendReviewQueueRows(rows) {
   }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = _getOrCreateSheet(ss, TAB_REVIEW);
-  const startRow = Math.max(sheet.getLastRow() + 1, 2);
+  const lastSheetRow = sheet.getLastRow();
+  const idValues = lastSheetRow >= 2 ? sheet.getRange(2, 1, lastSheetRow - 1, 1).getValues() : [];
+  const startRow = findNextReviewQueueRow(idValues);
   const values = rows.map(function (r) {
     const out = new Array(REVIEW_QUEUE_COLUMNS.length).fill("");
     out[_colIndexByName("Submission_ID")] = r.submissionId || "";
@@ -414,7 +427,9 @@ function _appendReviewQueueRows(rows) {
     return out;
   });
 
-  sheet.getRange(startRow, 1, values.length, REVIEW_QUEUE_COLUMNS.length).setValues(values);
+  const writtenRange = sheet.getRange(startRow, 1, values.length, REVIEW_QUEUE_COLUMNS.length);
+  writtenRange.setValues(values);
+  writtenRange.setWrap(true).setVerticalAlignment("top");
   const approveCol = _colIndexByName("Approve") + 1;
   const checkboxRule = SpreadsheetApp.newDataValidation().requireCheckbox().build();
   sheet.getRange(startRow, approveCol, values.length, 1).setDataValidation(checkboxRule);
@@ -440,8 +455,10 @@ function loadBuiltInSampleIntoSheet() {
     };
   });
   _appendReviewQueueRows(sampleSubs);
-  ss.setActiveSheet(ss.getSheetByName(TAB_REVIEW));
-  ss.toast("Loaded 5 Grade 7 Photosynthesis sample submissions.", "Sample Loaded", 5);
+  const reviewSheet = ss.getSheetByName(TAB_REVIEW);
+  ss.setActiveSheet(reviewSheet);
+  reviewSheet.setActiveRange(reviewSheet.getRange("A2"));
+  ss.toast("Loaded 5 Grade 7 Photosynthesis sample submissions at row 2.", "Sample Loaded", 5);
 }
 
 function importFromFormsOrCsvTab() {
@@ -597,6 +614,7 @@ function draftFeedbackForPendingRows() {
   const reviewerMode = props.getProperty(PROP_REVIEWER_MODE) || "selective";
   const apiKey = props.getProperty(PROP_API_KEY) || "";
   const agentUrl = props.getProperty(PROP_AGENT_URL) || "";
+  const agentToken = props.getProperty(PROP_AGENT_TOKEN) || "";
 
   const rubric = readRubricFromSheet();
   const sheet = ss.getSheetByName(TAB_REVIEW);
@@ -626,7 +644,9 @@ function draftFeedbackForPendingRows() {
     };
 
     const result = runMode === "agent"
-      ? gradeSubmissionAgentMode(agentUrl, "", rubric, submission)
+      ? gradeSubmissionAgentMode(agentUrl, agentToken, rubric, submission, {
+        reviewerMode: reviewerMode,
+      })
       : gradeSubmissionLiteMode(apiKey, rubric, submission, { reviewerMode: reviewerMode });
 
     const draft = result.draft;
@@ -871,12 +891,23 @@ function buildClassReteachDigestTab() {
 
   const aggregate = aggregateClassResults(rubric, stagedRecords, 0.70);
   const props = PropertiesService.getUserProperties();
+  const runMode = props.getProperty(PROP_RUN_MODE) || "lite";
   const apiKey = props.getProperty(PROP_API_KEY) || "";
+  const agentUrl = props.getProperty(PROP_AGENT_URL) || "";
+  const agentToken = props.getProperty(PROP_AGENT_TOKEN) || "";
   const paidOk = props.getProperty(PROP_PAID_ATTESTATION) === "true";
 
   let llmDigest = null;
-  let digestNote = "Deterministic anonymized stats only (set paid API key in Sidebar for AI narrative).";
-  if (apiKey && paidOk && stagedRecords.length > 0) {
+  let digestNote = "Deterministic anonymized stats only (set paid API key or Cloud Run URL in Sidebar for AI narrative).";
+  if (paidOk && stagedRecords.length > 0 && runMode === "agent" && agentUrl) {
+    try {
+      const resp = generateClassReteachDigestAgentMode(agentUrl, agentToken, rubric, aggregate);
+      llmDigest = resp.digest;
+      digestNote = "Generated via Agent Mode endpoint ($" + resp.costUsd.toFixed(4) + ").";
+    } catch (err) {
+      digestNote = "AI digest skipped (" + err.message + "); showing deterministic stats.";
+    }
+  } else if (paidOk && stagedRecords.length > 0 && apiKey) {
     try {
       const resp = generateClassReteachDigest(apiKey, rubric, aggregate);
       llmDigest = resp.digest;
@@ -910,13 +941,13 @@ function buildClassReteachDigestTab() {
       const m = llmDigest.top_misconceptions[i];
       rows.push([
         m.criterion_id + " (" + m.affected_count + " affected)",
-        m.misconception,
+        formatMisconceptionRowText(m),
       ]);
     }
     rows.push(["", ""]);
     rows.push(["5-Minute Re-teach Plan", llmDigest.five_minute_reteach_plan || ""]);
   } else {
-    rows.push(["Summary", "Run with a configured paid API key to generate top 1-3 misconceptions and a 5-minute re-teach plan."]);
+    rows.push(["Summary", "Run with a configured paid API key or Agent Mode URL to generate top 1-3 misconceptions and a 5-minute re-teach plan."]);
   }
 
   digestSheet.getRange(1, 1, rows.length, 2).setValues(rows).setWrap(true).setVerticalAlignment("top");
