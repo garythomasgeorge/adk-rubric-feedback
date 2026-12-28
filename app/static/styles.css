@@ -602,9 +602,23 @@ table.data-table {
   border-color: var(--crimson-border);
 }
 
+.btn-compact {
+  min-height: 32px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
 .approve-cell {
   text-align: center;
-  min-width: 84px;
+  min-width: 118px;
+}
+
+.approve-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .approve-label {

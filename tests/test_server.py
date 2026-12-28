@@ -289,6 +289,7 @@ def test_teacher_web_ui_and_samples_endpoint() -> None:
     assert root_res.status_code == 200
     assert "text/html" in root_res.headers["content-type"]
     assert "Rubric Feedback Studio" in root_res.text
+    assert 'id="clear-queue-btn"' in root_res.text
 
     teacher_res = client.get("/teacher")
     assert teacher_res.status_code == 200
@@ -302,6 +303,8 @@ def test_teacher_web_ui_and_samples_endpoint() -> None:
     assert js_res.status_code == 200
     # Strict XSS safety invariant: never write untrusted content via innerHTML.
     assert "innerHTML" not in js_res.text
+    assert "navigator.clipboard" in js_res.text
+    assert "Copy Feedback" in js_res.text
 
     samples_res = client.get("/api/v1/samples")
     assert samples_res.status_code == 200

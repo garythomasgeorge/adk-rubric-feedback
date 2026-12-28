@@ -35,6 +35,7 @@
     emptyLoadSampleBtn: document.getElementById("empty-load-sample-btn"),
     csvImportInput: document.getElementById("csv-import-input"),
     addAnswerBtn: document.getElementById("add-answer-btn"),
+    clearQueueBtn: document.getElementById("clear-queue-btn"),
     draftAllBtn: document.getElementById("draft-all-btn"),
     exportApprovedBtn: document.getElementById("export-approved-btn"),
     activeRubricLabel: document.getElementById("active-rubric-label"),
@@ -215,6 +216,29 @@
     return lines.join("\n");
   }
 
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch (_err) {
+        // Fall through to execCommand fallback
+      }
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } finally {
+      ta.remove();
+    }
+  }
+
   function selectTab(targetTab) {
     for (const tab of els.tabs) {
       const isSelected = tab === targetTab;
@@ -250,6 +274,7 @@
     const hasUngraded = state.rows.some((r) => r.status === "UNGRADED");
     const hasApproved = state.rows.some((r) => r.approve && r.status === "PENDING_TEACHER_APPROVAL");
     const hasDrafted = state.rows.some((r) => Boolean(r.draft));
+    els.clearQueueBtn.disabled = state.gradingInProgress || state.rows.length === 0;
     els.draftAllBtn.disabled = state.gradingInProgress || !hasUngraded;
     els.exportApprovedBtn.disabled = state.gradingInProgress || !hasApproved;
     els.generateDigestBtn.disabled = !hasDrafted;
@@ -454,25 +479,47 @@
       tdFlags.appendChild(flagWrap);
       tr.appendChild(tdFlags);
 
-      // 7. Approve checkbox
+      // 7. Approve checkbox & Copy Feedback
       const tdApprove = el("td", { className: "approve-cell" });
-      if (row.draft && row.status === "PENDING_TEACHER_APPROVAL") {
-        const lbl = el("label", { className: "approve-label" });
-        const cb = el("input", {
-          type: "checkbox",
-          className: "approve-checkbox",
-          checked: row.approve,
-          "aria-label": "Approve draft for " + row.studentLabel,
+      if (row.draft) {
+        const stack = el("div", { className: "approve-stack" });
+        if (row.status === "PENDING_TEACHER_APPROVAL") {
+          const lbl = el("label", { className: "approve-label" });
+          const cb = el("input", {
+            type: "checkbox",
+            className: "approve-checkbox",
+            checked: row.approve,
+            "aria-label": "Approve draft for " + row.studentLabel,
+          });
+          cb.addEventListener("change", () => {
+            row.approve = cb.checked;
+            tr.className = hasInjection ? "row-injection" : row.approve ? "row-approved" : "";
+            syncCounters();
+          });
+          lbl.appendChild(cb);
+          stack.appendChild(lbl);
+        } else if (row.status === "DRAFT_PUSHED") {
+          stack.appendChild(el("span", { className: "badge ok" }, "Approved"));
+        }
+        const copyBtn = el(
+          "button",
+          {
+            type: "button",
+            className: "btn btn-quiet btn-compact",
+            "aria-label": "Copy feedback for " + row.studentLabel,
+          },
+          "Copy Feedback"
+        );
+        copyBtn.addEventListener("click", async () => {
+          await copyTextToClipboard(formatCopyReady(row));
+          copyBtn.textContent = "Copied ✓";
+          announce("Copied draft feedback for " + row.studentLabel + ".");
+          setTimeout(() => {
+            copyBtn.textContent = "Copy Feedback";
+          }, 1800);
         });
-        cb.addEventListener("change", () => {
-          row.approve = cb.checked;
-          tr.className = hasInjection ? "row-injection" : row.approve ? "row-approved" : "";
-          syncCounters();
-        });
-        lbl.appendChild(cb);
-        tdApprove.appendChild(lbl);
-      } else if (row.status === "DRAFT_PUSHED") {
-        tdApprove.appendChild(el("span", { className: "badge ok" }, "Approved"));
+        stack.appendChild(copyBtn);
+        tdApprove.appendChild(stack);
       } else {
         tdApprove.appendChild(el("span", { className: "field-hint" }, "—"));
       }
@@ -1007,6 +1054,19 @@
     } finally {
       els.csvImportInput.value = "";
     }
+  });
+
+  // Clear queue (preserves audit log and cumulative spend)
+  els.clearQueueBtn.addEventListener("click", () => {
+    if (state.gradingInProgress) return;
+    state.rows = [];
+    state.digest = null;
+    els.digestAiCard.hidden = true;
+    showBanner(els.queueFeedback, "", "");
+    showBanner(els.digestFeedback, "", "");
+    renderQueue();
+    renderDigest();
+    announce("Cleared review queue.");
   });
 
   // Add student dialog

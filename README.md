@@ -23,6 +23,13 @@ Pick the path that fits your school or team — **all data and billing stay stri
   Deploys directly into **your** GCP project via [`app.json`](app.json) (or run `./scripts/deploy_gcp.sh`). Visiting the deployed URL opens **Rubric Feedback Studio** — load a sample class or upload a Google Forms CSV with zero Sheets or Apps Script setup.
 - **Teachers with Google Classroom / Workspace (2 clicks):** Use your school's pre-configured **"Make a copy"** Google Sheet template (no Apps Script edits, no CLI) — see [`sheets/README.md`](sheets/README.md) for the IT one-time setup and internal-only Add-on rollout on free Education Fundamentals.
 
+## Visual Preview
+
+| Evidence-First Review Queue | Anonymized Class Re-teach Digest |
+| --- | --- |
+| ![Rubric Feedback Studio evidence-first review queue](docs/images/studio-review-queue.png) | ![Rubric Feedback Studio anonymized class re-teach digest](docs/images/studio-reteach-digest.png) |
+| *Answer → Verbatim Quote → Editable Comment → Suggested Score → Flags → Approve & Copy Feedback.* | *Aggregated criterion gaps only (zero raw student text) → Top Misconceptions & 5-minute re-teach plan.* |
+
 ## Product & Architecture Documentation
 
 - **[Product Requirements Document (`docs/PRD.md`)](docs/PRD.md):** Problem framing, late-2026 market comparison (Gemini in Classroom vs. third-party SaaS vs. open-source pilot harness), teacher sequence diagram, anti-automation-bias UX, and GTM roadmap.
@@ -160,10 +167,12 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 ├── sheets/                         # Milestone 3 Google Sheets + Apps Script teacher front door
 │   ├── sync_spec.py                # Compiles shared/rubric_spec.json -> apps_script/Spec.gs
 │   ├── sample_forms_export.csv     # 5-row Forms/CSV import fixture (sci7_photosynthesis)
+│   ├── samples/                    # History, ELA & ESL/safety Forms/CSV sample fixtures
 │   ├── apps_script/                # V8 manifest, Spec, Verifier, GeminiClient, Classroom, Code, Sidebar
 │   ├── tests/verifier.test.mjs     # Node.js built-in parity, Agent Mode & safety tests
-│   └── README.md                   # 3-step install, Forms/CSV & Classroom test guide, Admin note
+│   └── README.md                   # 2-click copy flow, IT pre-config, Forms/CSV & Classroom guide
 ├── docs/                           # PRD, Architecture, Evaluation, LRR, Cloud Run Deploy, Demo Guide
+│   └── images/                     # README screenshots of Rubric Feedback Studio
 └── tests/                          # Offline Python unit, parity, server & ADK runnability tests
 ```
 
@@ -174,7 +183,16 @@ Evaluated live on `15` synthetic (`0–6`) + `50` balanced `nkazi/SciEntsBank` (
 | **Milestone 1** | Core ADK 2.x agent, Layer 1 verifier, Layer 4 code-enforced approval gate, open benchmark pack, PRD/Architecture/LRR docs, offline tests | Complete |
 | **Milestone 2** | Eval metrics & 5-point runner, budget cap, ADK `pass^3` safety evalset, spot-check scorer, `docs/EVALUATION.md`, live benchmark | Complete (live 5-point benchmark + ADK safety eval run; awaiting human spot-check labels) |
 | **Milestone 3** | Google Sheets + Apps Script Lite/Agent Mode (Forms/CSV + optional Classroom API `draftGrade` push, anti-automation-bias layout, `Audit_Log`, Re-teach tab) | Complete (live Sheet tested end-to-end; JS + Python parity tests passing) |
-| **Milestone 4** | Cloud Run Agent Mode server + `Dockerfile`, Vertex AI deploy guide, selective spot-check calibration fix, `ClassDigest` rendering fix, demo script & PM launch kit | Complete (ready for published "Make a copy" Sheet link, 2-min recording, and 45-row human spot-check labels) |
+| **Milestone 4** | Cloud Run Agent Mode server + `Dockerfile`, Vertex AI deploy guide, selective spot-check calibration fix, `ClassDigest` rendering fix, demo script & PM launch kit | Complete (plus one-click setup, built-in Studio UI, sample CSVs, Clear Queue & Copy Feedback) |
+
+## What's Next (v1.1+ Roadmap)
+
+Intentionally deferred out of `v1.0.0` to keep the pilot architecture lightweight, auditable, and zero-cost to self-host:
+
+- **District-scale persistence (Firestore / BigQuery):** Optional cross-teacher audit log storage, cohort drift dashboards, and rubric calibration trends for larger school districts.
+- **Google Classroom Add-on (Education Plus):** Native Classroom sidebar embedding with automatic draft-grade sync once deployed in a licensed Workspace for Education Plus domain.
+- **LTI 1.3 connector (Canvas / Schoology):** Extend the same draft-only approval state machine beyond Google Classroom ecosystems.
+- **PDF & Google Doc rubric import:** Convert existing teacher rubric documents into structured `shared/rubric_spec.json` criteria with human review before grading.
 
 ## License
 
